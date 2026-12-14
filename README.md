@@ -1,0 +1,34 @@
+# Video Shazam
+
+Identify the movie, TV show or YouTube video a short social clip (TikTok, Reels, YouTube Shorts) came from, with a timestamp.
+
+**Status:** planning. No working code yet. The full plan is in [docs/plan.md](docs/plan.md).
+
+## How it works
+
+- **Dialogue first:** transcribe the clip's speech with Whisper, then fuzzy-search the text against an index of subtitles. Speed-ups and pitch shifts barely change the words, so this survives the edits social clips go through.
+- **Audio fingerprint later:** match the clip's audio peaks against reference audio (Panako or Apple's ShazamKit) for clips with no dialogue.
+- **One engine, three ways in:** share a link first, then iPhone screen recording, then the microphone.
+
+## Phases
+
+1. Script on the laptop: link in, title and timestamp out, against 50 subtitle files.
+2. Benchmark: 50 labeled real clips plus 10 decoys; measure accuracy, time and cost per clip.
+3. Discord or Telegram bot for sharing links from a phone.
+4. Fingerprint engine for clips with no dialogue.
+5. iPhone app: share sheet, screen recording, microphone.
+6. Settle data licenses and platform terms before anything public.
+
+## Folder layout
+
+| Folder | What goes there |
+| --- | --- |
+| `docs/` | The plan and design notes |
+| `src/video_shazam/` | The engine: downloader, transcriber, search, fingerprint, combiner |
+| `benchmark/` | The labeled clip list and the benchmark script |
+| `data/` | Local subtitle files and indexes (not committed) |
+| `notebooks/` | Colab and Jupyter experiments |
+
+## Before going public
+
+This is a private learning project. YouTube's terms ban downloading and automated access without permission, OpenSubtitles limits free use, and fingerprinting needs licensed reference audio. See the Data sources and Risks sections of the plan.

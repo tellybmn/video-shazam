@@ -1,0 +1,15 @@
+# Local data: subtitles, audio and indexes stay off GitHub
+data/*
+!data/.gitkeep
+*.wav
+*.mp3
+*.m4a
+*.mp4
+meili_data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+.ipynb_checkpoints/
