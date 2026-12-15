@@ -32,6 +32,7 @@ Goal: every agent can open the repo, read the rules and run the (empty) tests.
 - [ ] P0.5 Add a GitHub Actions workflow that runs `ruff check` and `pytest` (default tests only) on every PR (Duet)
 - [x] P0.6 Add `.env.example` with the OpenSubtitles, Meilisearch and Whisper settings (Claude Duet)
 - [ ] P0.7 **Owner:** install Python 3.11+, ffmpeg and Meilisearch on the laptop; Claude Code checks each runs and records versions in `README.md` (Claude Code)
+- [x] P0.8 Add the Antigravity hand-off skill in `.claude/skills/handoff-to-antigravity` (Claude Duet)
 
 **Checkpoint 0:** a fresh clone on the laptop passes `pytest` and `ruff check`, and CI passes on a PR.
 

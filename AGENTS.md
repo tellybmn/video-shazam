@@ -139,6 +139,14 @@ Three agents work on this repo, so collisions are the main risk.
 - **Pull request description:** What changed and why; how it was tested; Try it yourself (one command); anything you weren't sure about.
 - **Agent roles:** the table "Who does what" in `docs/build-plan.md` says which agent suits which kind of step. Claude Duet runs in the cloud with no GPU, no ffmpeg downloads and no Meilisearch server, so its code must be testable with stubs.
 
+### Handing a step to Antigravity
+
+Terrell can run a step in Antigravity the way he'd open a Claude Code session: he asks Claude Duet, Duet starts Claude Code on the laptop, and Claude Code follows `.claude/skills/handoff-to-antigravity/SKILL.md`.
+
+- **Claude Code** uses that skill only when Terrell asks ("have Antigravity do P1.5"). `run.sh start` makes a worktree and branch, runs `agy -p`, and saves the conversation id so `followup` continues the same run. Then Claude Code checks the PR and reports a short summary with the link.
+- **Antigravity**, when started this way, works only in its worktree on its `antigravity/` branch, opens a PR, writes `.handoff/<step>-report.md` in the worktree, and never merges.
+- Never use `--dangerously-skip-permissions`. Allow rules are Terrell's to set in his own Antigravity settings.
+
 ## Definition of done
 
 A task is done when all of these are true:

@@ -13,3 +13,6 @@ __pycache__/
 .venv/
 .env
 .ipynb_checkpoints/
+
+# Antigravity hand-off runs (see .claude/skills/handoff-to-antigravity)
+.handoff/
