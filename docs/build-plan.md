@@ -28,14 +28,14 @@ Goal: every agent can open the repo, read the rules and run the (empty) tests.
 - [x] P0.1 Create the private repo with README and plan (Claude Duet)
 - [x] P0.2 Write `AGENTS.md`, `CLAUDE.md` and this build plan (Claude Duet)
 - [ ] P0.3 **Owner:** connect the repo in Antigravity and in Claude Code on the laptop, and check both see `AGENTS.md`
-- [x] P0.4 Add `pyproject.toml` with project metadata, `pytest` and `ruff` config, and `[dev]` extras; add `tests/test_smoke.py` that imports the package (Duet) (#PRNUM)
-- [x] P0.5 Add a GitHub Actions workflow that runs `ruff check` and `pytest` (default tests only) on every PR (Duet) (#PRNUM)
+- [x] P0.4 Add `pyproject.toml` with project metadata, `pytest` and `ruff` config, and `[dev]` extras; add `tests/test_smoke.py` that imports the package (Duet) (#3)
+- [x] P0.5 Add a GitHub Actions workflow that runs `ruff check` and `pytest` (default tests only) on every PR (Duet) (#3)
 - [x] P0.6 Add `.env.example` with the OpenSubtitles, Meilisearch and Whisper settings (Claude Duet)
 - [ ] P0.7 **Owner:** install Python 3.11+, ffmpeg and Meilisearch on the laptop; Claude Code checks each runs and records versions in `README.md` (Claude Code)
 - [x] P0.8 Add the Antigravity hand-off skill in `.claude/skills/handoff-to-antigravity` (Claude Duet)
 - [x] P0.9 Prepare the repo to go public: rules for text from strangers, keep `benchmark/clips.csv` local, threat model and dev-process docs, PR template, `SECURITY.md`, Dependabot config (Claude Duet)
 - [ ] P0.10 **Owner:** make the repo public, then in Settings: a ruleset on `main` (require a pull request and the CI check, block force pushes, no bypass), secret scanning with push protection, Dependabot alerts, CodeQL default setup, private vulnerability reporting, and approval for workflows from all outside contributors. The two CI checks to require are **Lint and tests** and **Secrets and repo hygiene**; they appear in the ruleset's list after CI has run once
-- [x] P0.11 Add pre-commit hooks (ruff, gitleaks, no data files), the uv lockfile, the link-check safety tests, the design, testing, logging and ADR docs, and the skills map in `AGENTS.md` (Claude Duet) (#PRNUM)
+- [x] P0.11 Add pre-commit hooks (ruff, gitleaks, no data files), the uv lockfile, the link-check safety tests, the design, testing, logging and ADR docs, and the skills map in `AGENTS.md` (Claude Duet) (#3)
 
 **Checkpoint 0:** a fresh clone on the laptop passes `pytest` and `ruff check`, and CI passes on a PR.
 
