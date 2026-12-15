@@ -2,7 +2,11 @@
 
 Identify the movie, TV show or YouTube video a short social clip (TikTok, Reels, YouTube Shorts) came from, with a timestamp.
 
-**Status:** planning. No working code yet. The full plan is in [docs/plan.md](docs/plan.md).
+**Status:** planning. No working code yet.
+
+- [docs/plan.md](docs/plan.md): the full plan and the reasons behind it
+- [docs/build-plan.md](docs/build-plan.md): every build step, who does it, and progress
+- [AGENTS.md](AGENTS.md): the rules every coding agent follows (Claude Code reads it through [CLAUDE.md](CLAUDE.md))
 
 ## How it works
 
