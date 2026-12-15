@@ -23,11 +23,11 @@ Written rules only work if something checks them. This is where each rule is enf
 | --- | --- | --- |
 | Never push to `main` | `AGENTS.md` | Ruleset on `main` with no bypass (P0.10); Antigravity deny rule on the laptop |
 | Tests and lint pass | `AGENTS.md` | CI workflow (P0.5), made a required check |
-| No keys committed | `AGENTS.md` | Secret scanning with push protection (P0.10) |
+| No keys committed | `AGENTS.md` | Secret scanning with push protection (P0.10); gitleaks on every commit and on full history in CI |
 | Pinned, reviewed packages | `AGENTS.md` | Dependabot (`.github/dependabot.yml`, P0.10) |
 | Safe input handling | `docs/threat-model.md` | CodeQL (P0.10), abuse-case tests |
 | PR format and step id | `AGENTS.md` | `.github/pull_request_template.md`; review by the owner |
-| No data, audio or clip lists | `AGENTS.md` | `.gitignore` today; a CI file check is a good next step |
+| No data, audio or clip lists | `AGENTS.md` | `.gitignore`, plus the `forbid-data-files` pre-commit hook, which CI also runs |
 | Only the owner merges | `AGENTS.md` | Not enforceable on GitHub: agents use the owner's account. Antigravity's deny rule on the laptop covers `gh pr merge` |
 | Strangers' text is data | `AGENTS.md` | Agent rules, plus approval for outside contributors' workflows (P0.10) |
 

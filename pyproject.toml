@@ -1,0 +1,52 @@
+[project]
+name = "video-shazam"
+version = "0.0.1"
+description = "Identify the movie, TV show or YouTube video a short social clip came from, with a timestamp."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+# No runtime dependencies yet. Each Phase 1 step adds the one it needs,
+# pinned to the version it was tested with (see AGENTS.md, Tech stack).
+dependencies = []
+
+[project.optional-dependencies]
+# Dev tools, pinned exactly so every agent and CI run the same versions.
+# Dependabot opens a PR when a newer version comes out.
+dev = [
+    "pre-commit==4.7.0",
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/video_shazam"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Default `pytest` skips slow tests; run them on the laptop with
+# `pytest -m "network or gpu"`.
+addopts = "-ra --strict-markers -m 'not network and not gpu'"
+markers = [
+    "network: needs the internet (laptop only)",
+    "gpu: needs the NVIDIA GPU (laptop only)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+# E/F/W: pycodestyle and pyflakes basics. I: import order. B: likely bugs.
+# UP: modern Python syntax. S: security checks (bandit rules).
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use plain `assert` (S101), which pytest expects, and list unsafe
+# addresses like 0.0.0.0 on purpose (S104).
+"tests/**" = ["S101", "S104"]

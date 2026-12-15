@@ -20,4 +20,6 @@
 - [ ] The step's box in `docs/build-plan.md` is ticked with this PR number
 - [ ] New code has tests; `pytest` and `ruff check` pass
 - [ ] `git status` showed no data, audio, clip lists, keys or large files
-- [ ] No new dependency, or it's pinned and the reason is above
+- [ ] No new dependency, or it's pinned in `uv.lock` and the reason is above
+- [ ] Reviewed with `engineering:code-review` and `security-review` (Claude agents) or a second agent's review (Antigravity); findings fixed or listed above
+- [ ] Safety tests from `docs/threat-model.md` added first if this code handles links, media or bot messages
