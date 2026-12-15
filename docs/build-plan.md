@@ -36,6 +36,7 @@ Goal: every agent can open the repo, read the rules and run the (empty) tests.
 - [x] P0.9 Prepare the repo to go public: rules for text from strangers, keep `benchmark/clips.csv` local, threat model and dev-process docs, PR template, `SECURITY.md`, Dependabot config (Claude Duet)
 - [ ] P0.10 **Owner:** make the repo public, then in Settings: a ruleset on `main` (require a pull request and the CI check, block force pushes, no bypass), secret scanning with push protection, Dependabot alerts, CodeQL default setup, private vulnerability reporting, and approval for workflows from all outside contributors. The two CI checks to require are **Lint and tests** and **Secrets and repo hygiene**; they appear in the ruleset's list after CI has run once
 - [x] P0.11 Add pre-commit hooks (ruff, gitleaks, no data files), the uv lockfile, the link-check safety tests, the design, testing, logging and ADR docs, and the skills map in `AGENTS.md` (Claude Duet) (#3)
+- [x] P0.12 Add a Claude review workflow that comments on every push to a pull request; owner adds the `ANTHROPIC_API_KEY` secret to turn it on (Duet) (#4)
 
 **Checkpoint 0:** a fresh clone on the laptop passes `pytest` and `ruff check`, and CI passes on a PR.
 
