@@ -4,6 +4,8 @@ version = "0.0.1"
 description = "Identify the movie, TV show or YouTube video a short social clip came from, with a timestamp."
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 # No runtime dependencies yet. Each Phase 1 step adds the one it needs,
 # pinned to the version it was tested with (see AGENTS.md, Tech stack).
 dependencies = []
