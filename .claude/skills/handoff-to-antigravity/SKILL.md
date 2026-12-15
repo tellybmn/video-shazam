@@ -20,6 +20,8 @@ All the work goes through `run.sh` in this folder. Run it from the repo's main f
 
 Antigravity opens a pull request. Nobody merges it but Terrell.
 
+**Model.** A headless `agy -p` run fails with `neither PlanModel nor RequestedModel specified` unless a model is chosen, so `run.sh` always passes `--model`. The default is `Gemini 4 Hydrogen (Medium)`. To use another, put `--model "<name>"` anywhere in the `run.sh` arguments, or set `AGY_MODEL` (the flag wins). Valid names today: `Gemini 4 Hydrogen` at Low, Medium, High or XHigh, written like `Gemini 4 Hydrogen (High)`. Run `agy -p hi --model x` to see the current list. Use the same model for `followup` as for `start`.
+
 **Untested:** nobody has run this with the real `agy` yet. It was tried only with a fake `agy` in a Linux sandbox. After the first real run, fix anything wrong here and in `run.sh`.
 
 ## When to use it, and when not to

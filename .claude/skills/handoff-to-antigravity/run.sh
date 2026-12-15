@@ -6,8 +6,28 @@
 #   bash run.sh status <step-id>
 #   bash run.sh finish <step-id>                 remove the worktree once the PR is merged or closed
 #
+# Model: agy has no default model unless one is saved in its settings, and a headless run
+# fails without one. So every run passes --model. Pick it, strongest first:
+#   bash run.sh --model "Gemini 4 Hydrogen (High)" start P1.5   (a flag, anywhere in the args)
+#   AGY_MODEL="Gemini 4 Hydrogen (High)" bash run.sh start P1.5   (an environment variable)
+#   otherwise "Gemini 4 Hydrogen (Medium)"
+# Run `agy -p hi --model x` to see the list of valid names.
+#
 # Run it from the repo's main folder. Untested end to end: see SKILL.md.
 set -uo pipefail
+
+model="${AGY_MODEL:-Gemini 4 Hydrogen (Medium)}"
+
+# Pull --model out of the arguments so the rest keep their positions.
+rest=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --model) model="${2:?--model needs a model name}"; shift 2 ;;
+    --model=*) model="${1#--model=}"; shift ;;
+    *) rest+=("$1"); shift ;;
+  esac
+done
+set -- ${rest[@]+"${rest[@]}"}
 
 cmd="${1:?start, followup, status or finish}"
 step="${2:?step id, like P1.5}"
@@ -27,12 +47,13 @@ slug_for() {
     tr 'A-Z' 'a-z' | awk '{for(i=1;i<=NF&&i<=4;i++) printf "%s%s", (i>1?"-":""), $i}'
 }
 
-run_agy() {  # $1 = prompt, $2 = extra flags (may be empty)
+run_agy() {  # $1 = prompt, the rest = extra agy flags (may be none)
+  local prompt="$1"; shift
   local n; n=$(date +%Y%m%d-%H%M%S)
   local out="$state/$n-out.json" err="$state/$n-err.log"
-  echo "Running Antigravity on $step in $worktree (timeout $timeout)..."
+  echo "Running Antigravity on $step in $worktree (model: $model, timeout $timeout)..."
   # stdin closed and output saved to files: see "Known problem" in SKILL.md
-  ( cd "$worktree" && agy -p "$1" $2 --output-format json --print-timeout "$timeout" < /dev/null > "$out" 2> "$err" )
+  ( cd "$worktree" && agy -p "$prompt" --model "$model" "$@" --output-format json --print-timeout "$timeout" < /dev/null > "$out" 2> "$err" )
   local code=$?
   echo "exit code: $code"
   if [ -s "$out" ]; then
@@ -95,20 +116,20 @@ $line
    changed: what you changed, in plain words
    tests: the pytest and ruff results
    blocked: any action you couldn't take, or none"
-    run_agy "$prompt" ""
+    run_agy "$prompt"
     ;;
   followup)
     msg="${3:?the follow-up message, in quotes}"
     [ -d "$worktree" ] || die "No worktree for $step. Start it first."
     if [ -s "$state/conversation_id" ]; then
-      flags="--conversation $(cat "$state/conversation_id")"
+      flags=(--conversation "$(cat "$state/conversation_id")")
     else
       echo "No saved conversation id (stdout was empty last time). Using --continue, which picks the latest conversation (untested)."
-      flags="--continue"
+      flags=(--continue)
     fi
     run_agy "$msg
 
-When you're done, update .handoff/$step-report.md, push the branch, and don't merge." "$flags"
+When you're done, update .handoff/$step-report.md, push the branch, and don't merge." "${flags[@]}"
     ;;
   status)
     show_status
