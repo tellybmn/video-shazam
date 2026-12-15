@@ -19,7 +19,7 @@ This is the step-by-step plan the agents build from and the orchestrator channel
 | **Antigravity** | The IDE on the laptop | Hands-on sessions with Terrell watching: notebooks, debugging, the bot, anything visual or in a browser, a second-opinion review | Nothing major; keep it off modules another agent has open |
 | **Owner (Terrell)** | Anywhere | Accounts and keys, picking titles and clips, labeling the benchmark, merging PRs, legal and terms decisions | |
 
-Default rule: if a step needs the GPU, real data or a running server, it's Claude Code's. If it's pure logic plus tests, Duet can take it. Two agents never work on the same module at the same time.
+Default rule: if a step needs the GPU, real data or a running server, it's Claude Code's. If it's pure logic plus tests, Duet can take it. Two agents never work on the same module at the same time. On the laptop each agent works in its own git worktree, one per step, as `AGENTS.md` describes under "One worktree per agent on the laptop".
 
 ## Phase 0: Setup
 
