@@ -9,6 +9,7 @@ Video Shazam identifies the movie, TV show or YouTube video that a short social 
 - **Status:** Phase 1 has not started. There is no working code yet.
 - **What to build next:** `docs/build-plan.md` lists every step with an id (`P1.3`), its owner and a checkbox. Work only on a step that's assigned to you or that the owner gave you, and tick its box in the same pull request.
 - **Full plan:** `docs/plan.md`. Read the section that matches your task before you start: "How matching works" for engine work, "Data sources, terms and limits" before touching any download or dataset, "Benchmark plan" before touching `benchmark/`.
+- **Design docs:** `docs/system-design.md` (components, storage, latency and cost targets), `docs/testing-strategy.md` (what each module needs tested), `docs/logging.md` (what never to log) and `docs/adr/` (why big decisions were made). Read the matching one before designing a module.
 - **Visibility:** the code is public, so anyone can read it, open issues and open pull requests. The running pipeline, the bot, `data/`, downloaded clips, subtitles and `benchmark/clips.csv` stay private and off GitHub. Never push the repo to another remote.
 
 ## The owner
@@ -68,20 +69,23 @@ Shared data types live in `src/video_shazam/types.py` as frozen dataclasses. Cha
 
 - Python 3.11 or newer, one virtual environment in `.venv/`.
 - Dependencies go in `pyproject.toml`. Add a dependency only when a task needs it, pin it to the version you tested, and say why in the PR.
+- `uv.lock` pins every package, including the ones your dependencies pull in. Add a dependency with `uv add <package>==<version>` (or `uv add --optional dev ...` for a dev tool) so the lockfile updates in the same commit. CI fails if `uv.lock` doesn't match `pyproject.toml`.
+- Python is pinned to 3.11 in `.python-version`, to match the laptop.
 - Expected libraries: `yt-dlp` and `ffmpeg` (download), `faster-whisper` (speech to text), `meilisearch` (Python client), `pytest` (tests), `ruff` (lint and format).
 - Meilisearch server: the free community edition, run locally. Its data folder `meili_data/` is never committed.
 - GPU: the owner's laptop has an NVIDIA RTX 4050. GPU code must also run on CPU, just slower, so tests and cloud agents still work.
 
 ## Commands
 
-These are the commands the project will use. When you add the code that makes one work, keep this list accurate, and mark any command that doesn't work yet as "(planned)".
+These are the commands the project will use. Without uv, `python -m venv .venv`, activate it, then `pip install -e ".[dev]"` also works, but only uv uses the lockfile. When you add the code that makes one work, keep this list accurate, and mark any command that doesn't work yet as "(planned)".
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"                             # (planned) install with dev tools
-pytest                                               # fast tests: no network, no GPU
-pytest -m "network or gpu"                           # slow tests, run on the laptop only
-ruff check . && ruff format .                        # lint and format
+uv sync --extra dev                                  # make .venv and install everything in uv.lock
+uv run pre-commit install                            # once per clone or worktree: run the checks on every commit
+uv run pytest                                        # fast tests: no network, no GPU
+uv run pytest -m "network or gpu"                    # slow tests, run on the laptop only
+uv run ruff check . && uv run ruff format .          # lint and format
+uv run pre-commit run --all-files                    # every commit check, on every file
 python -m video_shazam.cli "<clip link>"             # (planned) Phase 1 end to end
 python -m video_shazam.indexer data/subtitles        # (planned) build the index
 python benchmark/run.py                              # (planned) Phase 2 benchmark
@@ -105,6 +109,7 @@ python benchmark/run.py                              # (planned) Phase 2 benchma
 - Tests that need the network are marked `@pytest.mark.network`; tests that need a GPU, `@pytest.mark.gpu`. These run only on the laptop.
 - Test fixtures are tiny and made up: a 3-line `.srt` you wrote yourself, a 2-second generated tone. Never a real movie's subtitles or audio.
 - A bug fix comes with a test that failed before the fix.
+- Safety tests come first. Code that handles input from strangers (links, media files, bot messages) gets its abuse-case tests from `docs/threat-model.md` before the code. `tests/test_link_safety.py` is the first: it's skipped until `link_check.py` exists, then it must pass unchanged.
 
 ## Data and legal rules
 
@@ -170,6 +175,39 @@ Terrell can run a step in Antigravity the way he'd open a Claude Code session: h
 - **Antigravity**, when started this way, works only in its worktree on its `antigravity/` branch, opens a PR, writes `.handoff/<step>-report.md` in the worktree, and never merges.
 - Never use `--dangerously-skip-permissions`. Allow rules are Terrell's to set in his own Antigravity settings.
 
+## Skills and reviews
+
+Claude Code and Claude Duet use these Claude skills at the stages below. Antigravity can't run Claude skills; where a row says so, it does the same job by hand or asks Terrell to have a Claude agent run it.
+
+| When | Skill | What it's for |
+| --- | --- | --- |
+| A design decision (a technology, a contract change, a new framework) | `engineering:architecture` | Write an ADR in `docs/adr/` |
+| Start of each phase | `engineering:system-design` | Update `docs/system-design.md` for that phase |
+| Start of each phase, and before a new module | `engineering:testing-strategy` | Update `docs/testing-strategy.md` and list the tests the module needs |
+| Every pull request, before asking Terrell to review | `engineering:code-review` and `security-review` | Review your own diff; fix what they find or list it in the PR |
+| A bug whose cause isn't obvious | `engineering:debug` | Reproduce, isolate, fix, with a test that failed before |
+| Before anything runs for other people (Phase 3 bot, Phase 5 API) | `engineering:deploy-checklist` | Check CI, keys, limits and how to roll back |
+| End of each phase | `engineering:tech-debt` and `engineering:documentation` | List what to clean up; bring `README.md` and the docs up to date |
+
+Antigravity's version of the review row: a second-opinion review written into the PR as a comment, using the checklist in the PR template. Terrell can also ask a Claude agent to review an Antigravity PR.
+
+### Optional plugins
+
+Found Dec 15, 2026. None is installed for this repo; Terrell decides whether to add each.
+
+| Plugin | When it helps |
+| --- | --- |
+| Superpowers | Bigger steps: it walks through brainstorm, plan, test-first build and review |
+| feature-dev | A new module that touches several files: explores the code, then plans, then builds |
+| pr-review-toolkit | Deeper PR reviews: separate checks for tests, error handling, types and comments |
+| Claude Security | A full security scan before Phase 3 or 5 puts anything in front of other people |
+| pyright-lsp | Type checking while writing, so type-hint mistakes show up before CI |
+| context7 | Up-to-date library docs (yt-dlp, faster-whisper, Meilisearch) instead of guessing from memory. Needs a Context7 sign-in |
+
+### Plan, then a second opinion
+
+For a step that touches more than two modules or changes a contract, one agent writes the plan in the PR description and a different agent or model reviews the plan before any code is written (for example, Claude plans and Codex or Antigravity reviews). Fixing a plan is cheaper than fixing the code.
+
 ## Definition of done
 
 A task is done when all of these are true:
@@ -177,6 +215,7 @@ A task is done when all of these are true:
 - The code does what the task asked, and nothing else.
 - The step's box in `docs/build-plan.md` is ticked with the PR number.
 - `pytest` and `ruff check` pass.
+- The review row in "Skills and reviews" was done, and its findings are fixed or listed in the PR.
 - New code has tests.
 - `AGENTS.md`, `README.md` and the commands list are updated if behavior or setup changed.
 - `git status` shows no data, audio, keys or large files.

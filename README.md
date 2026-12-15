@@ -2,13 +2,27 @@
 
 Identify the movie, TV show or YouTube video a short social clip (TikTok, Reels, YouTube Shorts) came from, with a timestamp.
 
-**Status:** planning. No working code yet.
+**Status:** Phase 0 setup. No working code yet; tooling, CI and design docs are in place.
+
+## Get started
+
+You need [uv](https://docs.astral.sh/uv/). It installs Python 3.11 for you if needed.
+
+```bash
+uv sync --extra dev            # install everything pinned in uv.lock
+uv run pre-commit install      # run the checks on every commit
+uv run pytest                  # run the tests
+```
 
 - [docs/plan.md](docs/plan.md): the full plan and the reasons behind it
 - [docs/build-plan.md](docs/build-plan.md): every build step, who does it, and progress
 - [AGENTS.md](AGENTS.md): the rules every coding agent follows (Claude Code reads it through [CLAUDE.md](CLAUDE.md))
 - [docs/threat-model.md](docs/threat-model.md): what could go wrong and the fixes, worst first
 - [docs/dev-process.md](docs/dev-process.md): how dev teams build software, and how this repo follows it
+- [docs/system-design.md](docs/system-design.md): components, storage, the search index, and the 2.5-second and cost targets
+- [docs/testing-strategy.md](docs/testing-strategy.md): what gets tested where, and what each module needs
+- [docs/logging.md](docs/logging.md): how to log, and what never to log
+- [docs/adr/](docs/adr/): records of the big design decisions and why
 - [SECURITY.md](SECURITY.md): how to report a security problem
 
 ## How it works

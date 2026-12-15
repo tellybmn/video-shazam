@@ -2,7 +2,8 @@
 # The owner reviews and merges them like any other PR.
 version: 2
 updates:
-  - package-ecosystem: "pip"
+  # "uv" updates pyproject.toml and uv.lock together, so CI's lockfile check passes.
+  - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "weekly"

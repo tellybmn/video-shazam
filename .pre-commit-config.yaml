@@ -1,0 +1,42 @@
+# Checks that run on every `git commit` once you run `pre-commit install`.
+# CI runs the same hooks on every pull request, so skipping them locally
+# only moves the failure to GitHub.
+#
+# Each `rev` is a commit SHA, not a tag, because a tag can be moved to
+# point at different code. The comment says which version it is.
+# Update them with `pre-commit autoupdate --freeze`.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+      - id: end-of-file-fixer
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4  # frozen: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format
+
+  # Scans what you're about to commit for API keys and tokens.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      # AGENTS.md, "Data and legal rules": audio, video, subtitles, the
+      # benchmark clip list and local data never go on GitHub.
+      # data/titles.csv is the one data file meant to be committed (P1.4).
+      - id: forbid-data-files
+        name: no audio, video, subtitles or local data
+        language: fail
+        entry: "These files must stay local (see AGENTS.md, Data and legal rules):"
+        files: '(?i)(\.(wav|mp3|m4a|aac|flac|ogg|mp4|mkv|mov|webm|srt|vtt|ass)$|^benchmark/clips\.csv$|^meili_data/|^data/(?!\.gitkeep$|titles\.csv$))'
