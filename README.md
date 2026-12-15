@@ -7,6 +7,9 @@ Identify the movie, TV show or YouTube video a short social clip (TikTok, Reels,
 - [docs/plan.md](docs/plan.md): the full plan and the reasons behind it
 - [docs/build-plan.md](docs/build-plan.md): every build step, who does it, and progress
 - [AGENTS.md](AGENTS.md): the rules every coding agent follows (Claude Code reads it through [CLAUDE.md](CLAUDE.md))
+- [docs/threat-model.md](docs/threat-model.md): what could go wrong and the fixes, worst first
+- [docs/dev-process.md](docs/dev-process.md): how dev teams build software, and how this repo follows it
+- [SECURITY.md](SECURITY.md): how to report a security problem
 
 ## How it works
 
@@ -21,7 +24,7 @@ Identify the movie, TV show or YouTube video a short social clip (TikTok, Reels,
 3. Discord or Telegram bot for sharing links from a phone.
 4. Fingerprint engine for clips with no dialogue.
 5. iPhone app: share sheet, screen recording, microphone.
-6. Settle data licenses and platform terms before anything public.
+6. Settle data licenses and platform terms before any public bot or app.
 
 ## Folder layout
 
@@ -33,6 +36,6 @@ Identify the movie, TV show or YouTube video a short social clip (TikTok, Reels,
 | `data/` | Local subtitle files and indexes (not committed) |
 | `notebooks/` | Colab and Jupyter experiments |
 
-## Before going public
+## Public code, private service
 
-This is a private learning project. YouTube's terms ban downloading and automated access without permission, OpenSubtitles limits free use, and fingerprinting needs licensed reference audio. See the Data sources and Risks sections of the plan.
+The code is public so others can read it and learn from it. The app itself is a private learning project and doesn't run as a public service. YouTube's terms ban downloading and automated access without permission, OpenSubtitles limits free use, and fingerprinting needs licensed reference audio. See the Data sources and Risks sections of the plan.
