@@ -7,6 +7,9 @@ data/*
 *.mp4
 meili_data/
 
+# Benchmark clip list holds links to other people's clips; keep it local
+benchmark/clips.csv
+
 # Python
 __pycache__/
 *.pyc

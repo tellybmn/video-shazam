@@ -33,6 +33,8 @@ Goal: every agent can open the repo, read the rules and run the (empty) tests.
 - [x] P0.6 Add `.env.example` with the OpenSubtitles, Meilisearch and Whisper settings (Claude Duet)
 - [ ] P0.7 **Owner:** install Python 3.11+, ffmpeg and Meilisearch on the laptop; Claude Code checks each runs and records versions in `README.md` (Claude Code)
 - [x] P0.8 Add the Antigravity hand-off skill in `.claude/skills/handoff-to-antigravity` (Claude Duet)
+- [x] P0.9 Prepare the repo to go public: rules for text from strangers, keep `benchmark/clips.csv` local, threat model and dev-process docs, PR template, `SECURITY.md`, Dependabot config (Claude Duet)
+- [ ] P0.10 **Owner:** make the repo public, then in Settings: a ruleset on `main` (require a pull request and the CI check, block force pushes, no bypass), secret scanning with push protection, Dependabot alerts, CodeQL default setup, private vulnerability reporting, and approval for workflows from all outside contributors
 
 **Checkpoint 0:** a fresh clone on the laptop passes `pytest` and `ruff check`, and CI passes on a PR.
 
@@ -61,7 +63,7 @@ Goal: `python -m video_shazam.cli "<link>"` prints the right title and timestamp
 
 Goal: a number for accuracy, speed and cost, and a list of what fails.
 
-- [ ] P2.1 **Owner:** find 50 clips from indexed titles with a mix of edits (plain, sped up, pitched, music over dialogue, no dialogue) and 10 decoys from titles not in the index; fill `benchmark/clips.csv`
+- [ ] P2.1 **Owner:** find 50 clips from indexed titles with a mix of edits (plain, sped up, pitched, music over dialogue, no dialogue) and 10 decoys from titles not in the index; fill `benchmark/clips.csv` on the laptop (never committed; columns in `benchmark/clips.example.csv`)
 - [ ] P2.2 Write `benchmark/run.py`: run every clip through the pipeline and write a dated report to `benchmark/results/` with the metrics in `AGENTS.md` (Claude Code)
 - [ ] P2.3 Add a "not found" rule: if the top score is under a threshold, answer not found. Tune it on half of the clips and report on the other half (Claude Code)
 - [ ] P2.4 Run the first benchmark and write a short summary of failures by edit tag (Claude Code)
@@ -112,7 +114,7 @@ Goal: share a clip straight from TikTok or Instagram on the iPhone.
 - [ ] P6.1 **Owner:** get a paid subtitle license or another legal data source
 - [ ] P6.2 **Owner:** settle how links are handled under TikTok's and YouTube's terms
 - [ ] P6.3 **Owner:** decide on making money (streaming links, creator tools, ads)
-- [ ] P6.4 Only then: anything public
+- [ ] P6.4 Only then: a public bot, app or service (the code is already public)
 
 ## Open questions
 

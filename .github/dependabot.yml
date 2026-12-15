@@ -1,0 +1,13 @@
+# Dependabot opens pull requests for outdated or vulnerable dependencies.
+# The owner reviews and merges them like any other PR.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
