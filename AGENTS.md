@@ -185,6 +185,7 @@ Claude Code and Claude Duet use these Claude skills at the stages below. Antigra
 | Start of each phase | `engineering:system-design` | Update `docs/system-design.md` for that phase |
 | Start of each phase, and before a new module | `engineering:testing-strategy` | Update `docs/testing-strategy.md` and list the tests the module needs |
 | Every pull request, before asking Terrell to review | `engineering:code-review` and `security-review` | Review your own diff; fix what they find or list it in the PR |
+| Every push to a pull request (automatic) | Claude review workflow (`.github/workflows/claude-review.yml`) | Posts correctness and threat-model findings as PR comments; reply to or fix them, it doesn't replace your own review |
 | A bug whose cause isn't obvious | `engineering:debug` | Reproduce, isolate, fix, with a test that failed before |
 | Before anything runs for other people (Phase 3 bot, Phase 5 API) | `engineering:deploy-checklist` | Check CI, keys, limits and how to roll back |
 | End of each phase | `engineering:tech-debt` and `engineering:documentation` | List what to clean up; bring `README.md` and the docs up to date |
