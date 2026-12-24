@@ -49,6 +49,7 @@ Shared data types live in `src/video_shazam/types.py` as frozen dataclasses. Cha
 
 | Module | Function | Takes | Returns |
 | --- | --- | --- | --- |
+| `link_check.py` | `check_link(url, resolve)` | a link and a DNS lookup function (`resolve_host` in real use) | `CheckedLink(url, host, addresses)`, or raises `UnsafeLinkError` |
 | `downloader.py` | `fetch_audio(url)` | a clip link | `AudioClip(path, duration_s, source_url)`: a 16 kHz mono WAV in a temp folder |
 | `transcriber.py` | `transcribe(clip)` | `AudioClip` | `Transcript(text, segments, language)`; each segment is `(start_s, end_s, text)` |
 | `indexer.py` | `build_index(subtitle_dir)` | a folder of `.srt` files | nothing; fills the Meilisearch index |
