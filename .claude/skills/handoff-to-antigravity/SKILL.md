@@ -1,6 +1,6 @@
 ---
 name: handoff-to-antigravity
-description: Run a build-plan step in Google Antigravity through its command-line tool (agy), like a Claude Code session but in Antigravity, then check its pull request and report back. Use when Terrell says something like "have Antigravity do step P1.5", "send P1.5 to Antigravity", "tell Antigravity to fix X on P1.5" or "how's Antigravity doing on P1.5". Only on Terrell's PC (bmn), where agy is installed.
+description: Run a build-plan step in Google Antigravity through its command-line tool (agy), like a Claude Code session but in Antigravity, then check its pull request and report back. Use when Terrell says something like "have Antigravity do step P1.5", "send P1.5 to Antigravity", "tell Antigravity to fix X on P1.5" or "how's Antigravity doing on P1.5". Only on Terrell's PC (bmn), where agy is installed. Inside T3 Code, use build-step instead.
 ---
 
 # Run a build-plan step in Antigravity
