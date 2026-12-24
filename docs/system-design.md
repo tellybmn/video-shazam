@@ -145,7 +145,7 @@ So the server's worst case fits only at about half a vCPU, before counting the t
 | Benchmark clip list | `benchmark/clips.csv` on the laptop | Permanent, local | Never |
 | Benchmark reports | `benchmark/results/` | Permanent | Yes, titles and numbers only |
 | Daily counters and open jobs | The Worker's key-value store, or a SQLite Durable Object if its free writes are too few (P3.9) | Counters a day; a job until its reply is sent | Never |
-| Logs | stderr on the laptop; the hosts' own logs in Phase 3 | 14 days in Phase 3; P3.4 checks what each host allows | Never (see `docs/logging.md`) |
+| Logs | stderr on the laptop; the hosts' own logs in Phase 3 | 14 days at most in Phase 3; P3.4 checks what each host allows | Never (see `docs/logging.md`) |
 
 ## Search index (SQLite)
 

@@ -35,7 +35,7 @@ uv run pytest                  # run the tests
 
 1. Script on the laptop: link in, title and timestamp out, against 50 subtitle files.
 2. Benchmark: 50 labeled real clips plus 10 decoys; measure accuracy, time and cost per clip.
-3. Discord or Telegram bot for sharing links from a phone.
+3. Discord command for sharing links from a phone.
 4. Fingerprint engine for clips with no dialogue.
 5. iPhone app: share sheet, screen recording, microphone.
 6. Settle data licenses and platform terms before any public bot or app.

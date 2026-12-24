@@ -34,7 +34,7 @@ Work only on the current phase unless the task says otherwise. The steps inside 
 5. **Phase 5, iPhone app:** share sheet, then screen recording (ReplayKit broadcast extension), then microphone.
 6. **Phase 6, launch decision:** data licenses and platform terms. The code is public, but no public bot, app or service runs before this.
 
-Three Phase 3 steps may start before Checkpoint 2, because they don't depend on how accurate the engine is: P3.6 (Azure download test), P3.7 ("hello" Worker) and P3.8 (signing and the job API).
+Four steps may start before their phase does, because they don't depend on how accurate the engine is: P2.8 (label helper) before Checkpoint 1, and P3.6 (Azure download test), P3.7 ("hello" Worker) and P3.8 (signing and the job API) before Checkpoints 1 and 2. Each still waits for the steps it needs.
 
 ## Architecture
 
@@ -234,7 +234,7 @@ In T3 Code on the laptop, Terrell types `$build-step P1.5` (or `$build-step next
 
 The `build-step` skill reads this section.
 
-- **Queue:** `docs/build-plan.md`, in order, current phase only. Not GitHub issues: the repo is public, so anyone can open one.
+- **Queue:** `docs/build-plan.md`, in order, current phase only, plus the early steps named under "Phases". Not GitHub issues: the repo is public, so anyone can open one.
 - **Setup:** `uv sync --locked --extra dev`
 - **Checks:**
   - `uv run pytest`

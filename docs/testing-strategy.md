@@ -20,7 +20,7 @@ Written Dec 15, 2026 with the `engineering:testing-strategy` skill, and updated 
 
 | Module | Unit tests (stubs, run in CI) | Integration (laptop) |
 | --- | --- | --- |
-| `link_check.py` | Already written: `tests/test_link_safety.py`, 48 cases (allowlist, https only, ports, usernames in links, IPs as hosts, private and link-local addresses, mixed DNS answers) | One real lookup of `www.tiktok.com` |
+| `link_check.py` | Already written: `tests/test_link_safety.py`, 47 cases (allowlist, https only, ports, usernames in links, IPs as hosts, private and link-local addresses, mixed DNS answers) | One real lookup of `www.tiktok.com` |
 | `types.py` | Dataclasses are frozen; a score outside 0 to 1 or an unknown status is refused; season and episode empty for a movie | None |
 | `config.py` | Reads each setting; missing required setting gives a clear error; defaults match `.env.example` | None |
 | `srt.py` | Made-up `.srt`: line times in seconds, 3-line windows overlapping by 1, odd formatting (blank lines, `<i>` tags, Windows line endings), empty file; sound notes, speaker names, music lines and tags stripped, and a line that's only a sound note | None |

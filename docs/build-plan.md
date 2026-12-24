@@ -7,7 +7,7 @@ This is the step-by-step plan the agents build from and the orchestrator channel
 - Every step has an id (`P1.3`), an owner, and a checkbox.
 - The agent that finishes a step ticks its box **in the same pull request** as the work, and adds the PR number after it: `- [x] P1.3 ... (#12)`.
 - A step marked **Owner** is done by Terrell, not an agent. The orchestrator reminds him of these.
-- A phase's **Checkpoint** must pass before the next phase starts. The orchestrator records the date and result under the checkpoint.
+- A phase's **Checkpoint** must pass before the next phase starts, except for the early steps named under "What can run at the same time". The orchestrator records the date and result under the checkpoint.
 - Don't renumber steps. To add one, give it the next free number in its phase. To drop one, strike it through (`~~P2.4 ...~~`) and say why.
 
 ## Who does what
@@ -30,10 +30,12 @@ The owner agreed this split on Dec 24, 2026. Each step below names its builder i
 
 - **Now:** P3.6 and P3.7. P1.16 can start too, but P1.19 merges first.
 - **After P1.19:** P1.1 and P1.2.
-- **After P1.1 and P1.2:** P1.5, P1.6, P1.11, P1.12 and P3.8. P1.17 follows P1.16.
-- **Then:** P1.8, then P1.9. P1.10 alongside them once P1.17 is in. P2.8 once P1.8 is in.
-- **Hosted, after Checkpoint 2:** P3.9 alongside P3.10 and P3.11. Then P3.12, P2.9, P3.13 and P3.14, in that order.
-- **Never together:** P1.16, P1.17 and P3.13 (all change `link_check.py`); P1.12 and P2.3 (`combiner.py`, so P2.3 starts after P1.12 is merged); P2.2 and P2.7 (`benchmark/run.py`); P3.7 and P3.9 (`worker/`); any two steps that add a dependency to `pyproject.toml`.
+- **After P1.1 and P1.2:** P1.5, P1.6 and P1.12, plus one of P1.11 and P3.8 at a time. P1.17 follows P1.16.
+- **Then:** P1.8, then P1.9. P1.10 once P1.17 is in. P2.8 once P1.8 is in.
+- **Hosted, after Checkpoint 2:** P3.9 alongside P3.10, then P3.11. After those P3.12, P2.9, P3.13 and P3.14, in that order.
+- **Early steps:** P2.8 may start before Checkpoint 1, and P3.6, P3.7 and P3.8 before Checkpoints 1 and 2. They don't depend on how accurate the engine is. No other step starts before its phase.
+- **One dependency at a time:** P1.9 (`rapidfuzz`), P1.11 (`faster-whisper`), P1.17 and P1.10 (`yt-dlp`) and P3.8 (a web framework) all change `pyproject.toml` and `uv.lock`. Take them one after another, in any order their needs allow: the next one starts when the last one is merged. A step that turns out to need a new dependency joins this queue.
+- **Never together:** P1.16, P1.17 and P3.13 (all change `link_check.py`); P1.12 and P2.3 (`combiner.py`, so P2.3 starts after P1.12 is merged); P2.2 and P2.7 (`benchmark/run.py`); P3.7, P3.9, P3.12 and the Worker side of P3.13 (`worker/`); P3.8 and the server side of P3.13 (`server.py`).
 
 ## Phase 0: Setup
 
@@ -108,7 +110,7 @@ That half has about 25 clips with a right answer, so one clip moves the score ab
 
 Goal: Terrell and a few friends can type `/find` in Discord on their phones and get an answer, also when the laptop is off. ADR 0003 and 0004 say why it's built this way.
 
-P3.6, P3.7 and P3.8 can start before Checkpoint 2. The rest wait for it. Deploys are done by hand from the laptop, by the owner. The numbers aren't in build order; follow what each step needs.
+P3.6, P3.7 and P3.8 can start before Checkpoints 1 and 2. The rest wait for Checkpoint 2. Deploys are done by hand from the laptop, by the owner. The numbers aren't in build order; follow what each step needs.
 
 - [ ] P3.1 **Owner:** make the Discord application (Discord was chosen on Dec 24, 2026). Keys go in through the tools' own prompts, never in chat or the repo
 - ~~P3.2 Write `bot.py`, a bot that runs on the laptop~~ Replaced Dec 24, 2026 by P3.6 to P3.14
