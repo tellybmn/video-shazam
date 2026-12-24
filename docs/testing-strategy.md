@@ -27,7 +27,7 @@ Written Dec 15, 2026 with the `engineering:testing-strategy` skill. The rules ag
 | `opensubtitles.py` | Stops at 20 downloads a day; skips titles already downloaded; resumes; HTTP client stubbed | One real download (counts toward the daily 20) |
 | `indexer.py` | Builds the right documents from windows; stub client receives them; re-import replaces, doesn't duplicate | Real Meilisearch with 2 tiny titles |
 | `search.py` | Stubbed hits become `Candidate`s; scores in 0 to 1; hits close in time merge; empty transcript returns nothing | Real index: a known line finds its title |
-| `downloader.py` | Calls `check_link` on the link and every redirect; refuses clips over the length cap; deletes the temp folder on error; `DownloadError` on failure; yt-dlp stubbed | One link Terrell picks |
+| `downloader.py` | Calls `check_link` on the link; checks every other connection, redirects included, against the two lists; refuses playlists and channels; refuses clips over the length cap; deletes the temp folder on error; `DownloadError` on failure; yt-dlp stubbed | One link Terrell picks |
 | `transcriber.py` | Picks GPU or CPU; model name from config; `TranscriptionError` on failure; model stubbed | A 2-second generated tone and a short spoken sample on the GPU |
 | `combiner.py` | Top 3 sorted by score; `confident` margin rule; empty input; ties | None |
 | `cli.py` | Prints top 3 and timings with the pipeline stubbed | P1.14 clips |
