@@ -81,7 +81,7 @@ These are the commands the project will use. Without uv, `python -m venv .venv`,
 
 ```bash
 uv sync --extra dev                                  # make .venv and install everything in uv.lock
-uv run pre-commit install                            # once per clone or worktree: run the checks on every commit
+uv run pre-commit install                            # once, in the main checkout only: run the checks on every commit
 uv run pytest                                        # fast tests: no network, no GPU
 uv run pytest -m "network or gpu"                    # slow tests, run on the laptop only
 uv run ruff check . && uv run ruff format .          # lint and format
@@ -188,7 +188,7 @@ The `build-step` skill reads this section.
   - `uv run pre-commit run --all-files`
 - **Merging does:** updates the public repo. Nothing is running anywhere yet.
 - **Off limits:** everything under "Data and legal rules", GitHub settings, `.env`, and bulk or repeated downloads.
-- **Ask the owner first:** a plan that touches more than two modules or changes a contract, a new dependency, and which sites are allowed. For P1.15, the list so far (TikTok, Instagram, YouTube) was Antigravity's pick on Dec 15 and Terrell hasn't approved it: build it, and put the list in the pull request as his decision.
+- **Ask the owner first:** a plan that touches more than two modules or changes a contract, a new dependency, and which sites are allowed. Terrell approved TikTok, Instagram and YouTube on Dec 24, 2026; anything else is a new question.
 - **Builder model:** `Gemini 4 Hydrogen`, Medium.
 
 ### Handing a step to Antigravity
