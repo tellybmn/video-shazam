@@ -49,6 +49,7 @@ Shared data types live in `src/video_shazam/types.py` as frozen dataclasses. Cha
 
 | Module | Function | Takes | Returns |
 | --- | --- | --- | --- |
+| `link_check.py` | `check_link(url, resolve)` | a link and a DNS lookup function (`resolve_host` in real use) | `CheckedLink(url, host, addresses)`, or raises `UnsafeLinkError` |
 | `downloader.py` | `fetch_audio(url)` | a clip link | `AudioClip(path, duration_s, source_url)`: a 16 kHz mono WAV in a temp folder |
 | `transcriber.py` | `transcribe(clip)` | `AudioClip` | `Transcript(text, segments, language)`; each segment is `(start_s, end_s, text)` |
 | `indexer.py` | `build_index(subtitle_dir)` | a folder of `.srt` files | nothing; fills the Meilisearch index |
@@ -152,6 +153,7 @@ On the laptop (bmn), several agents share one clone, so each works in its own gi
 - **The main checkout** (`Documents\GitHub\video-shazam`) stays on `main` and is for the owner. Agents don't edit files or switch branches there while anyone else is working in it.
 - **Make a worktree per step,** next to the repo, on a new branch from a fresh `origin/main`: `git fetch origin && git worktree add ../video-shazam-<agent>-<step> -b <agent>/<step>-<slug> origin/main`. For example `../video-shazam-claude-P1.10` on `claude/P1.10-downloader`. The Antigravity hand-off already does this as `../video-shazam-agy-<step>`.
 - **One step, one branch, one worktree.** Don't reuse a worktree for a second step.
+- **Give the worktree its own commit checks.** Every worktree shares the main checkout's hook, which runs Python from that other folder and can hang. Older worktrees too: before you commit, follow the first point under "Open a draft pull request" in `.claude/skills/build-step/SKILL.md`. Never use `--no-verify`, and don't run `pre-commit install` in a worktree.
 - **Keep untracked local files local.** `.env` and `data/` aren't copied into a new worktree. Point to the main checkout's copies (for example `--env-file ../video-shazam/.env`) instead of copying keys around.
 - **Clean up after the PR is merged or closed:** `git worktree remove ../video-shazam-<agent>-<step>`, then delete the local branch. `git worktree list` shows what's still open.
 - **No forks.** Every agent signs in as the owner, so a fork adds steps without keeping anything apart. Branches in this repo are enough.
