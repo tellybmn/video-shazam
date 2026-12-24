@@ -78,7 +78,7 @@ Goal: `python -m video_shazam.cli "<link>"` prints the right title, season and e
 - [ ] P1.13 Write `pipeline.py` with `identify(url)` and `identify_audio(clip)`, and `cli.py` that calls it and prints the answer with the time for each stage. A test checks that no link reaches the logs. Needs P1.9 to P1.12 (Claude Code)
 - [x] P1.15 Write `link_check.py` so `tests/test_link_safety.py` passes unchanged: https only, allowlisted hosts, refuse private and link-local addresses. Do it before P1.10, which must call it on every redirect (Duet) (#8)
 - [ ] P1.14 **Owner:** find 5 clips from indexed titles and try them with Claude Code; note which worked in the PR. Needs P1.7 and P1.13
-- [ ] P1.19 Record the plan approved on Dec 24, 2026: decision records 0002 (SQLite), 0003 (Worker and Azure) and 0004 (Discord and Rust), and the contracts and docs that follow from them (Claude Code)
+- [x] P1.19 Record the plan approved on Dec 24, 2026: decision records 0002 (SQLite), 0003 (Worker and Azure) and 0004 (Discord and Rust), and the contracts and docs that follow from them (Claude Code) (#14)
 
 **Checkpoint 1:** at least 3 of the 5 hand-picked clips return the right title in the top 3. Record the result and the timings here.
 
