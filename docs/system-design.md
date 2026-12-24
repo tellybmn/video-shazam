@@ -93,7 +93,7 @@ Content-Type: application/json
 | Status | When |
 | --- | --- |
 | 400 `unsafe_link` | The link check refused it. The message says why, never what an internal address returned |
-| 413 `clip_too_long` | Over the length cap (60 s is the threat model's example) |
+| 413 `clip_too_long` | Over the length cap: 60 s, decided by the owner on Dec 24, 2026 |
 | 429 `rate_limited` | Per-user or overall limit hit |
 | 502 `download_failed` | yt-dlp or the platform failed |
 | 504 `timeout` | The job ran past its time limit |
