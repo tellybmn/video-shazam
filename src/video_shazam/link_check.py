@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 MAX_URL_LENGTH = 2048
 
 # Only place to edit to add or remove a site. Hosts match exactly, so each
-# subdomain needs its own entry. Proposal waiting for the owner's OK.
+# subdomain needs its own entry. The owner approved these on Dec 24, 2026.
 ALLOWED_HOSTS: frozenset[str] = frozenset(
     {
         # TikTok
