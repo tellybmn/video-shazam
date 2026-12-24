@@ -56,7 +56,7 @@ Goal: `python -m video_shazam.cli "<link>"` prints the right title and timestamp
 - [ ] P1.11 Write `transcriber.py`: faster-whisper on GPU when available, CPU otherwise; model name from config (Claude Code)
 - [ ] P1.12 Write `combiner.py`: for now, pass dialogue candidates through and set `confident` when the top score beats the second by a set margin (Duet)
 - [ ] P1.13 Write `cli.py` that runs the whole pipeline and prints the top 3 with timing for each stage (Claude Code)
-- [ ] P1.15 Write `link_check.py` so `tests/test_link_safety.py` passes unchanged: https only, allowlisted hosts, refuse private and link-local addresses. Do it before P1.10, which must call it on every redirect (Duet)
+- [x] P1.15 Write `link_check.py` so `tests/test_link_safety.py` passes unchanged: https only, allowlisted hosts, refuse private and link-local addresses. Do it before P1.10, which must call it on every redirect (Duet)
 - [ ] P1.14 **Owner:** find 5 clips from indexed titles and try them with Claude Code; note which worked in the PR
 
 **Checkpoint 1:** at least 3 of the 5 hand-picked clips return the right title in the top 3. Record the result and the timings here.
