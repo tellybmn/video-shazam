@@ -28,6 +28,13 @@ esac
 last=$(tail -c 4000000 "$file" | grep -e '"type":"assistant"' -e '"subtype":"compact_boundary"' |
   grep -e '"usage":{' -e '"subtype":"compact_boundary"' |
   grep -v -e '"isSidechain":true' -e '"model":"<synthetic>"' | tail -n 1 | sed 's/.*"usage":{//')
+# One reply can take several model calls, for example with the advisor on. "usage" then adds them all
+# up and counts the same context more than once, so read only the last call in "iterations".
+case $last in *'"iterations":['*)
+  calls=$(printf '%s' "$last" | sed 's/.*"iterations":\[//; s/"cache_creation":{[^}]*}/"x":0/g; s/\].*//')
+  call=$(printf '%s' "$calls" | grep -o '{[^{}]*}' | grep '"type":"message"' | tail -n 1)
+  [ -n "$call" ] && last=$call ;;
+esac
 count() { printf '%s' "$last" | grep -o "\"$1\":[0-9]*" | head -n 1 | grep -o '[0-9]*$'; }
 used=0
 for part in input_tokens cache_creation_input_tokens cache_read_input_tokens output_tokens; do
