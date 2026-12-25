@@ -276,6 +276,10 @@ Claude Code and Claude Duet use these Claude skills at the stages below. Antigra
 
 Antigravity's version of the review row: a second-opinion review written into the PR as a comment, using the checklist in the PR template. Terrell can also ask a Claude agent to review an Antigravity PR.
 
+### App connectors are off here
+
+`.claude/settings.json` turns off claude.ai connectors for Claude Code sessions in this repo, and loads other app tools only when they're needed. No build step needs them, and their descriptions can fill a session before the work starts. It changes nothing outside this repo. If a step ever needs one, ask the owner.
+
 ### Optional plugins
 
 Found Dec 15, 2026. None of these is installed for this repo; Terrell decides whether to add each.
