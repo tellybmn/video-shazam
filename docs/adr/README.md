@@ -4,7 +4,7 @@ An ADR is a short note that records one design decision: what we chose, what els
 
 ## When to write one
 
-- Picking between technologies (Meilisearch or Typesense, Panako or ShazamKit, Discord or Telegram).
+- Picking between technologies (a search engine, Panako or ShazamKit, a chat app).
 - Changing a module contract in `types.py` or the web API in `docs/system-design.md`.
 - Adding a framework, a database, a queue or a hosted service.
 - Anything you'd have to explain twice.
@@ -22,7 +22,10 @@ Write them with the `engineering:architecture` skill. Antigravity can copy the t
 
 | # | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-dialogue-first-matching.md) | Match by dialogue first, add audio fingerprints later | Accepted |
+| [0001](0001-dialogue-first-matching.md) | Match by dialogue first, add audio fingerprints later | Accepted; its search engine is replaced by 0002 |
+| [0002](0002-sqlite-search.md) | Search subtitles with SQLite and a fuzzy re-rank | Accepted |
+| [0003](0003-worker-and-azure-hosting.md) | Host it as a Cloudflare Worker in front of an Azure server | Accepted |
+| [0004](0004-discord-and-rust-worker.md) | Use Discord, and write the Worker in Rust | Accepted |
 
 ## Template
 

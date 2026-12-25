@@ -4,7 +4,7 @@
 
 ## How it was tested
 
-<!-- pytest and ruff check results; anything that still needs the laptop (GPU, real downloads, Meilisearch). -->
+<!-- pytest and ruff check results; anything that still needs the laptop (GPU, real downloads). -->
 
 ## Try it yourself
 
