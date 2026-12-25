@@ -1,0 +1,50 @@
+name: Install check
+
+# The laptop runs Windows, so test the check there too, with real lookups.
+on:
+  pull_request:
+    paths: [".claude/hooks/**", ".agents/hooks.json", ".github/workflows/install-check.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+
+      - name: Tests without a network
+        run: python -m unittest discover -s .claude/hooks/install-check
+
+      - name: Real lookups
+        run: |
+          ask() {
+            printf '{"cwd":"%s","tool_name":"%s","tool_input":{"command":"%s"}}' "$(pwd -W)" "$2" "$1" |
+              sh .claude/hooks/install-check/install-check.sh
+          }
+          stopped() { ask "$1" "${2:-Bash}" | tee /dev/stderr | grep -q '"deny"'; }
+          quiet() { [ -z "$(ask "$1" "${2:-Bash}" | tee /dev/stderr)" ]; }
+          stopped "pip install nope-nope-nope-1"
+          stopped "uv add requests==2.19.0"
+          stopped "npm install minimist@0.0.8"
+          stopped "npm i flatmap-stream"
+          stopped "pip install nope-nope-nope-1" PowerShell
+          quiet "uv add idna"
+          quiet "pip install idna" PowerShell
+          quiet "npm install left-pad"
+          quiet "git status"
+
+      - name: The Antigravity form, through cmd.exe
+        shell: cmd
+        run: |
+          echo {"toolCall":{"name":"run_command","args":{"CommandLine":"pip install nope-nope-nope-1"}}} | uv run --no-project python .claude/hooks/install-check/install_check.py --antigravity | findstr deny
