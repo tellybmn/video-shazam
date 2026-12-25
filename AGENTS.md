@@ -59,7 +59,7 @@ Shared data types live in `src/video_shazam/types.py` as frozen dataclasses. Cha
 
 | Module | Function | Takes | Returns |
 | --- | --- | --- | --- |
-| `link_check.py` | `check_link(url, resolve)` | a link and a DNS lookup function (`resolve_host` in real use) | `CheckedLink(url, host, addresses)`, or raises `UnsafeLinkError` |
+| `link_check.py` | `check_link(url, resolve)` | a link and a DNS lookup function (`resolve_host` in real use) | `CheckedLink(url, host, addresses)`, or raises `UnsafeLinkError`. `url` is a clean copy built from the checked host, path and query: use it, not the original. The caller checks every redirect the same way and connects only to `addresses` |
 | `downloader.py` | `fetch_audio(url)` | a clip link | `AudioClip(path, duration_s, source_url)`: a 16 kHz mono WAV in a temp folder |
 | `transcriber.py` | `transcribe(clip)` | `AudioClip` | `Transcript(text, segments, language)`; each segment is `(start_s, end_s, text)` |
 | `indexer.py` | `build_index(subtitle_dir, titles_csv)` | a folder of `.srt` files and `data/titles.csv` | nothing; writes `data/index.sqlite`, replacing the old one |
