@@ -201,9 +201,25 @@ class Reading(unittest.TestCase):
             with self.subTest(command), self.assertRaises(ic.Blocked):
                 found(command, powershell=True)
 
+    def test_python_specs(self) -> None:
+        for good in (
+            "a",
+            "a.b-c_d",
+            "a[x, y] >= 1.0, <2",
+            "a==1!2.0+cu121",
+            "a; python_version<'3'",
+        ):
+            self.assertTrue(ic.is_python_spec(good), good)
+        for bad in ("", "a b", "a>=", "a=1", "-a", "a>=1 <2", "@a"):
+            self.assertFalse(ic.is_python_spec(bad), bad)
+
     def test_odd_input_is_quick(self) -> None:
         started = time.monotonic()
-        for command in ("pip install a" + "!1" * 40 + "/", "pip install a" + "=" * 5000):
+        for command in (
+            "pip install a" + "!1" * 40 + "/",
+            "pip install a" + "=" * 5000,
+            "pip install '0~=!" + " <!" * 60 + "'",
+        ):
             try:
                 found(command)
             except ic.Blocked:
@@ -460,6 +476,7 @@ class Launcher(unittest.TestCase):
             json.loads(self.run_it("pip install $X", "--antigravity"))["decision"], "deny"
         )
 
+    @unittest.skipIf(os.name == "nt", "builds its small PATH from links")
     def test_without_python(self) -> None:
         with tempfile.TemporaryDirectory() as empty:
             for name in ("sh", "cat", "grep", "sed", "dirname"):

@@ -355,9 +355,8 @@ MANIFESTS = re.compile(
     r"|requirements|constraints|\.in$|\.txt$",
     re.I,
 )
-PY_SPEC = re.compile(
-    r"^[A-Za-z0-9][\w.-]*\s*(\[[\w.,\s-]*\])?\s*((===?|~=|!=|<=?|>=?)\s*[\w.*+!-]+\s*,?\s*)*(;.*)?$"
-)
+PY_NAME = re.compile(r"^[A-Za-z0-9][\w.-]*\s*(\[[\w.,\s-]*\])?")
+PY_VERSION = re.compile(r"^(===?|~=|!=|<=?|>=?)\s*[\w.*+!-]+$")
 NPM_SPEC = re.compile(r"^(@[\w.~-]+/)?[\w.~-]+(@[\w.*^~<>=| +-]*)?$")
 
 
@@ -426,6 +425,14 @@ def unreadable(text: str) -> str:
         f"it can't be read before it runs, because of `{text}`. Write the package"
         " names and versions out in full."
     )
+
+
+def is_python_spec(text: str) -> bool:
+    """`name[extra]>=1,<2; marker`, and nothing else."""
+    text = text.partition(";")[0].strip()
+    name = PY_NAME.match(text)
+    limits = text[name.end() :].strip() if name else "?"
+    return not limits or all(PY_VERSION.match(part.strip()) for part in limits.split(","))
 
 
 def readable(text: str) -> str:
@@ -827,7 +834,7 @@ class Finder:
             raise Blocked(f"`{spec}` is a file, so there's nothing to look up. {OWNER}")
         if bare.startswith(".") or "/" in bare or "\\" in bare:
             install.locals.append(bare)
-        elif PY_SPEC.match(spec):
+        elif is_python_spec(spec):
             install.specs.append(spec)
         else:
             uv_style = re.match(r"^([A-Za-z0-9][\w.-]*(?:\[[\w,.-]*\])?)@([\w.+!-]+)$", spec)
@@ -1152,7 +1159,8 @@ def find_tool(name: str) -> str | None:
     endings = (".exe", ".cmd") if os.name == "nt" else ("",)
     for place in os.environ.get("PATH", "").split(os.pathsep):
         folder = Path(place)
-        if not place or not folder.is_absolute() or here in [folder, *folder.parents]:
+        real = folder.resolve()
+        if not place or not folder.is_absolute() or here in [real, *real.parents]:
             continue
         for ending in endings:
             if os.access(folder / (name + ending), os.X_OK):
