@@ -1,11 +1,19 @@
 """Tests for link_check.py; test_link_safety.py holds the contract and this file covers the rest."""
 
+import logging
 import socket
+import traceback
 from dataclasses import FrozenInstanceError
 
 import pytest
 
-from video_shazam.link_check import CheckedLink, UnsafeLinkError, check_link, resolve_host
+from video_shazam.link_check import (
+    ALLOWED_HOSTS,
+    CheckedLink,
+    UnsafeLinkError,
+    check_link,
+    resolve_host,
+)
 
 PUBLIC_IP = "142.250.80.46"
 
@@ -157,6 +165,153 @@ def test_resolve_host_turns_oserror_into_unsafe_link_error(
     monkeypatch.setattr(socket, "getaddrinfo", failing_getaddrinfo)
     with pytest.raises(UnsafeLinkError):
         resolve_host("www.tiktok.com")
+
+
+# --- P1.16: the clean link that comes back -----------------------------------
+
+
+@pytest.mark.parametrize(
+    ("url", "clean_url"),
+    [
+        # Scheme and host are lowercased; the path and query keep their case.
+        ("HTTPS://WWW.TikTok.com/@Some/video/1?A=B", "https://www.tiktok.com/@Some/video/1?A=B"),
+        ("https://www.tiktok.com:443/@a/video/1", "https://www.tiktok.com/@a/video/1"),
+        ("https://www.tiktok.com:/@a/video/1", "https://www.tiktok.com/@a/video/1"),
+        ("https://youtube.com/watch?v=abc#t=5", "https://youtube.com/watch?v=abc"),
+        ("https://youtu.be/abc#@evil.example/", "https://youtu.be/abc"),
+        ("https://youtu.be:443/abc?t=5#x", "https://youtu.be/abc?t=5"),
+        ("https://youtu.be", "https://youtu.be"),
+        # Percent codes stay as they are: decoding them could change the link.
+        ("https://youtu.be/a%2Fb%23c?q=%C3%A9", "https://youtu.be/a%2Fb%23c?q=%C3%A9"),
+        # A path that looks like another site must stay a path on this one.
+        ("https://youtu.be//evil.example/a", "https://youtu.be//evil.example/a"),
+    ],
+)
+def test_returns_clean_link_and_addresses(url: str, clean_url: str) -> None:
+    ipv6 = "2607:f8b0:4004:800::200e"
+    checked = check_link(url, resolves_to(PUBLIC_IP, ipv6))
+    assert checked.url == clean_url
+    assert checked.addresses == [PUBLIC_IP, ipv6]
+    # Checking a clean link again must change nothing.
+    assert check_link(checked.url, resolves_to(PUBLIC_IP)).url == clean_url
+
+
+# --- P1.16: more links that must be refused ----------------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.tiktok.com/@some\u00e9/video/1",
+        "https://www.youtube.com/watch?v=\u0430bc",
+        "https://youtu.be/abc#\u00e9",
+        "https://youtu.be/\ud800",  # half a character pair, which can't be encoded
+        "https://youtu.be\uff0fabc",  # a wide slash that some tools turn into "/"
+    ],
+)
+def test_refuses_non_ascii_anywhere(url: str) -> None:
+    with pytest.raises(UnsafeLinkError, match="plain English"):
+        check_link(url, resolves_to(PUBLIC_IP))
+
+
+@pytest.mark.parametrize("value", [None, 0, 123, b"https://youtu.be/abc", ["https://youtu.be/abc"]])
+def test_refuses_input_that_is_not_text(value: object) -> None:
+    with pytest.raises(UnsafeLinkError, match="must be text"):
+        check_link(value, resolves_to(PUBLIC_IP))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.tiktok.com/video/1",  # a subdomain that isn't listed
+        "https://m.tiktok.com/v/1",  # the owner said to keep this one refused
+        "https://www.tiktok.com./video/1",  # trailing dot
+    ],
+)
+def test_refuses_hosts_that_do_not_match_exactly(url: str) -> None:
+    with pytest.raises(UnsafeLinkError, match="isn't supported"):
+        check_link(url, resolves_to(PUBLIC_IP))
+
+
+@pytest.mark.parametrize("url", ["https://youtu.be/a\x00b", "https://youtu.be\x00.evil.example/"])
+def test_refuses_nul_character(url: str) -> None:
+    with pytest.raises(UnsafeLinkError, match="control characters"):
+        check_link(url, resolves_to(PUBLIC_IP))
+
+
+def test_refuses_private_address_listed_before_a_public_one() -> None:
+    with pytest.raises(UnsafeLinkError, match="private network"):
+        check_link("https://youtu.be/abc", resolves_to("10.0.0.5", PUBLIC_IP))
+
+
+def test_allowed_hosts_are_exactly_the_approved_ones() -> None:
+    # A new site needs the owner's yes, so adding one has to fail here first.
+    assert ALLOWED_HOSTS == {
+        "tiktok.com",
+        "www.tiktok.com",
+        "vm.tiktok.com",
+        "vt.tiktok.com",
+        "instagram.com",
+        "www.instagram.com",
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtu.be",
+    }
+
+
+# --- P1.16: nothing about the link leaks -------------------------------------
+
+
+def test_logs_never_contain_the_link(caplog: pytest.LogCaptureFixture) -> None:
+    accepted = "https://youtu.be/secret-clip?si=secret-token#secret-part"
+    refused = "https://secret-host.example/secret-clip"
+    with caplog.at_level(logging.DEBUG):
+        check_link(accepted, resolves_to(PUBLIC_IP))
+        with pytest.raises(UnsafeLinkError):
+            check_link(refused, resolves_to(PUBLIC_IP))
+        with pytest.raises(UnsafeLinkError):
+            check_link(accepted, resolves_to("10.0.0.5"))
+    # The accepted link logs one line, so this test can't pass on silence.
+    assert "Validated link" in caplog.text
+    assert "secret" not in caplog.text
+    assert PUBLIC_IP not in caplog.text
+    assert "10.0.0.5" not in caplog.text
+
+
+def printed_error(error: BaseException) -> str:
+    """Return what a crash would print, chained errors included, without source lines."""
+    lines = traceback.TracebackException.from_exception(error)
+    parts = [str(error)]
+    while lines.__cause__ or (lines.__context__ and not lines.__suppress_context__):
+        lines = lines.__cause__ or lines.__context__
+        parts.append(str(lines))
+    return "\n".join(parts)
+
+
+@pytest.mark.parametrize("port", ["secretport", "987654"])
+def test_port_error_does_not_leak(port: str) -> None:
+    with pytest.raises(UnsafeLinkError, match="invalid port") as caught:
+        check_link(f"https://youtu.be:{port}/abc", resolves_to(PUBLIC_IP))
+    assert port not in printed_error(caught.value)
+
+
+def test_invalid_ip_error_does_not_leak() -> None:
+    with pytest.raises(UnsafeLinkError, match="invalid IP") as caught:
+        check_link("https://youtu.be/abc", resolves_to("secret-address"))
+    assert "secret-address" not in printed_error(caught.value)
+
+
+def test_dns_error_does_not_leak(monkeypatch: pytest.MonkeyPatch) -> None:
+    def failing_getaddrinfo(*args: object, **kwargs: object) -> list[object]:
+        raise socket.gaierror("secret-resolver failed for youtu.be")
+
+    monkeypatch.setattr(socket, "getaddrinfo", failing_getaddrinfo)
+    with pytest.raises(UnsafeLinkError, match="Could not resolve") as caught:
+        check_link("https://youtu.be/abc", resolve_host)
+    printed = printed_error(caught.value)
+    assert "secret-resolver" not in printed
+    assert "youtu.be" not in printed
 
 
 @pytest.mark.network

@@ -7,7 +7,7 @@ import logging
 import socket
 from collections.abc import Callable
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ class UnsafeLinkError(ValueError):
 
 @dataclass(frozen=True)
 class CheckedLink:
-    """A validated link with its normalized host and resolved public IP addresses."""
+    """A clean, validated link with its lowercase host and resolved public IP addresses."""
 
     url: str
     host: str
@@ -90,8 +90,12 @@ def _is_public_ip(raw_address: str) -> bool:
     return ip.is_global and not ip.is_multicast
 
 
-def _validate_url_structure(url: str) -> str:
-    """Validate URL syntax, scheme, port, credentials, and host allowlist."""
+def _validate_characters(url: str) -> None:
+    """Refuse anything that isn't a reasonably short string of plain characters."""
+    # Links come from outside, so the type hint alone doesn't promise a string.
+    if not isinstance(url, str):
+        raise UnsafeLinkError("Link must be text.")
+
     if not url or len(url) > MAX_URL_LENGTH:
         raise UnsafeLinkError("Link is empty or exceeds maximum allowed length.")
 
@@ -101,6 +105,16 @@ def _validate_url_structure(url: str) -> str:
     if "\\" in url:
         raise UnsafeLinkError("Links must not contain backslashes.")
 
+    # This has to run before the host is lowercased: Python lowercases some
+    # lookalike letters to plain ones (the Kelvin sign U+212A becomes "k"),
+    # which hides them. It covers the whole link, because tools disagree on how
+    # to read other characters. Real links write them as percent codes.
+    if not url.isascii():
+        raise UnsafeLinkError("Links must use only plain English letters and symbols.")
+
+
+def _validate_url_structure(url: str) -> tuple[str, str]:
+    """Validate scheme, port, credentials and host; return the clean link and its host."""
     try:
         parsed = urlsplit(url)
     except ValueError:
@@ -124,25 +138,29 @@ def _validate_url_structure(url: str) -> str:
     if port is not None and port != 443:
         raise UnsafeLinkError("Only the default https port (443) is allowed.")
 
-    # Check for lookalike letters before lowercasing: Python lowercases some of
-    # them to plain ones (the Kelvin sign U+212A becomes "k"), which hides them.
-    if not parsed.netloc.isascii():
-        raise UnsafeLinkError("The site name must use only plain English letters.")
-
     # hostname is already lowercase.
     host = parsed.hostname
     if host not in ALLOWED_HOSTS:
         raise UnsafeLinkError("This site isn't supported.")
 
-    return host
+    # Build the link again from the parts checked above, so whatever opens it
+    # can't read the original text differently than this check did.
+    return urlunsplit(("https", host, parsed.path, parsed.query, "")), host
 
 
 def check_link(
     url: str,
     resolve: Callable[[str], list[str]],
 ) -> CheckedLink:
-    """Validate a link and resolve its host to public IP addresses."""
-    host = _validate_url_structure(url)
+    """Validate a link and return a clean copy with its host's public IP addresses.
+
+    This checks one link, once. The caller must call it again on every redirect
+    target, and connect only to `addresses`, never look the host up again: a
+    second DNS lookup could give a private address. Use the returned `url`, not
+    the original. Raises UnsafeLinkError if anything about the link is unsafe.
+    """
+    _validate_characters(url)
+    clean_url, host = _validate_url_structure(url)
     addresses = resolve(host)
 
     if not addresses:
@@ -153,4 +171,4 @@ def check_link(
             raise UnsafeLinkError("This site's address points to a private network.")
 
     logger.debug("Validated link host=%s addresses=%d", host, len(addresses))
-    return CheckedLink(url=url, host=host, addresses=list(addresses))
+    return CheckedLink(url=clean_url, host=host, addresses=list(addresses))

@@ -163,3 +163,20 @@ These came from Gemini's notes or from pages I couldn't fully read, so treat the
 - [Meilisearch on GitHub](https://github.com/meilisearch/meilisearch)
 - [Groq: Whisper large v3 turbo](https://console.groq.com/docs/model/whisper-large-v3-turbo)
 - [Cloudflare Workers AI: Whisper large v3 turbo](https://developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo)
+
+## Note, Dec 24, 2026: what changed since this plan
+
+The text above is kept as it was written on Dec 14. Where it differs from this note, this note wins. The reasons are in `docs/adr/` (0002 to 0004), and the steps are in `docs/build-plan.md`.
+
+- **Sources:** movies and TV first. YouTube videos as sources come later.
+- **Library:** 48 movies, Suits season 1 and Shameless (US) season 1, about 72 subtitle files. The plan to grow toward 500 titles is dropped until the benchmark passes.
+- **Search:** SQLite plus a fuzzy re-rank, instead of Meilisearch.
+- **Answers:** found, not sure (up to 3 labeled guesses) or not found (with a reason), with season and episode and "about N minutes in".
+- **For friends:** a Discord command, answered by a Cloudflare Worker written in Rust, with an Azure server behind it that sleeps when idle.
+- **Speed:** under 30 seconds for the hosted version, measured. It replaces the 2.5 second goal.
+- **Cost:** $0 only. The hosted Whisper prices above are background. The benchmark reports how much of the free allowances a clip uses, not cost per 1,000 clips.
+- **Limits:** clips of 60 seconds and 25 MB at most.
+- **Benchmark:** 30 movie clips, 10 from Suits, 10 from Shameless and 10 decoys, with the pass rule in `AGENTS.md`.
+- **After the bot:** a listening app that matches by sound (Phases 4 and 5).
+
+Still unconfirmed: what OpenSubtitles' developer terms allow, whether the sites allow downloads from Azure, and whether everything fits the free plans. The full list is under "Open questions" in `docs/build-plan.md`.
