@@ -24,25 +24,37 @@ case $event:$(field prompt) in
   *) grep -q 'skills[/\\]*build-step' "$file" || exit 0 ;;
 esac
 
-# The newest request's size. Nothing after a compaction, until the next request.
-last=$(tail -c 4000000 "$file" | grep -e '"type":"assistant"' -e '"subtype":"compact_boundary"' |
-  grep -e '"usage":{' -e '"subtype":"compact_boundary"' |
-  grep -v -e '"isSidechain":true' -e '"model":"<synthetic>"' | tail -n 1 | sed 's/.*"usage":{//')
+# The size of each request, one line each. After a compaction, only the requests since then.
+requests() {
+  grep -e '"type":"assistant"' -e '"subtype":"compact_boundary"' |
+    grep -e '"usage":{' -e '"subtype":"compact_boundary"' |
+    grep -v -e '"isSidechain":true' -e '"model":"<synthetic>"'
+}
 # One reply can take several model calls, for example with the advisor on. "usage" then adds them all
 # up and counts the same context more than once, so read only the last call in "iterations".
-case $last in *'"iterations":['*)
-  calls=$(printf '%s' "$last" | sed 's/.*"iterations":\[//; s/"cache_creation":{[^}]*}/"x":0/g; s/\].*//')
-  call=$(printf '%s' "$calls" | grep -o '{[^{}]*}' | grep '"type":"message"' | tail -n 1)
-  [ -n "$call" ] && last=$call ;;
-esac
-count() { printf '%s' "$last" | grep -o "\"$1\":[0-9]*" | head -n 1 | grep -o '[0-9]*$'; }
-used=0
-for part in input_tokens cache_creation_input_tokens cache_read_input_tokens output_tokens; do
-  n=$(count $part)
-  used=$((used + ${n:-0}))
-done
+size() {
+  usage=$(printf '%s' "$1" | sed 's/.*"usage":{//')
+  case $usage in *'"iterations":['*)
+    calls=$(printf '%s' "$usage" | sed 's/.*"iterations":\[//; s/"cache_creation":{[^}]*}/"x":0/g; s/\].*//')
+    call=$(printf '%s' "$calls" | grep -o '{[^{}]*}' | grep '"type":"message"' | tail -n 1)
+    [ -n "$call" ] && usage=$call ;;
+  esac
+  sum=0
+  for part in input_tokens cache_creation_input_tokens cache_read_input_tokens output_tokens; do
+    n=$(printf '%s' "$usage" | grep -o "\"$part\":[0-9]*" | head -n 1 | grep -o '[0-9]*$')
+    sum=$((sum + ${n:-0}))
+  done
+  echo "$sum"
+}
+used=$(size "$(tail -c 4000000 "$file" | requests | tail -n 1)")
 
 if [ "$used" -ge "$limit" ]; then
+  # A session that was already this full on its first request would only hand the problem on.
+  first=$(size "$(requests <"$file" | head -n 1)")
+  if [ "$first" -ge $((limit * 3 / 4)) ]; then
+    printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$event" "Context check: this session holds $used tokens, past the handoff limit of $limit, and it already held $first on its first request. A new session would start just as full, so don't hand off and don't start one. Get to a safe point, stop, and tell the owner both numbers and which app tools were loaded from the start."
+    exit 0
+  fi
   text="Context check: this session holds $used tokens, past the handoff limit of $limit. Start nothing new. Get to a safe point, then follow Hand off to a new session in the build-step skill."
 elif [ "$event" = UserPromptSubmit ]; then
   text="Context check is on: $used tokens now, handoff at $limit."
