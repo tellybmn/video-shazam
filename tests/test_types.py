@@ -59,14 +59,23 @@ def test_audio_clip_allows_none_source_url(tmp_path: Path) -> None:
     assert clip.source_url is None
 
 
-def test_transcript_fields_and_frozen() -> None:
-    segments = ((0.0, 2.5, "Hello there"), (2.5, 5.0, "General Kenobi"))
-    transcript = Transcript(text="Hello there General Kenobi", segments=segments, language="en")
+def test_transcript_fields_frozen_and_hides_dialogue_in_repr() -> None:
+    segments = ((0.0, 2.5, "made-up line one"), (2.5, 5.0, "made-up line two"))
+    transcript = Transcript(
+        text="made-up line one made-up line two", segments=segments, language="en"
+    )
 
-    assert transcript.text == "Hello there General Kenobi"
+    assert transcript.text == "made-up line one made-up line two"
     assert transcript.segments == segments
     assert isinstance(transcript.segments, tuple)
     assert transcript.language == "en"
+
+    rendered = repr(transcript)
+    assert "made-up line one" not in rendered
+    assert "made-up line two" not in rendered
+    assert "text" not in rendered
+    assert "segments" not in rendered
+    assert "language='en'" in rendered
 
     with pytest.raises(FrozenInstanceError):
         transcript.language = "es"  # type: ignore[misc]
@@ -150,6 +159,16 @@ def test_result_not_found_with_reason() -> None:
     assert result.status == "not_found"
     assert result.top == ()
     assert result.reason == "not enough talking"
+
+    candidate = _make_candidate(score=0.4)
+    with_candidate = Result(status="not_found", top=(candidate,), reason="score too low")
+    assert with_candidate.top == (candidate,)
+
+
+@pytest.mark.parametrize("status", ["found", "not_sure"])
+def test_result_rejects_empty_top_for_found_or_not_sure(status: str) -> None:
+    with pytest.raises(ValueError, match="top"):
+        Result(status=status, top=(), reason="")  # type: ignore[arg-type]
 
 
 def test_result_rejects_unknown_status() -> None:

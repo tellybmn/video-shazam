@@ -33,8 +33,9 @@ class AudioClip:
 class Transcript:
     """Speech-to-text output with timestamped segments."""
 
-    text: str
-    segments: tuple[tuple[float, float, str], ...]
+    # Keep transcript text and segments out of repr so dialogue never leaks into logs.
+    text: str = field(repr=False)
+    segments: tuple[tuple[float, float, str], ...] = field(repr=False)
     language: str
 
 
@@ -72,5 +73,7 @@ class Result:
             raise ValueError(f"unknown status: {self.status!r}")
         if len(self.top) > 3:
             raise ValueError(f"top can hold at most 3 candidates, got {len(self.top)}")
+        if self.status in ("found", "not_sure") and not self.top:
+            raise ValueError(f"top must be non-empty when status is {self.status!r}")
         if self.status == "not_found" and not self.reason.strip():
             raise ValueError("reason must be non-empty when status is 'not_found'")
