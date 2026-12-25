@@ -60,8 +60,8 @@ Shared data types live in `src/video_shazam/types.py` as frozen dataclasses. Cha
 | Module | Function | Takes | Returns |
 | --- | --- | --- | --- |
 | `link_check.py` | `check_link(url, resolve)` | a link and a DNS lookup function (`resolve_host` in real use) | `CheckedLink(url, host, addresses)`, or raises `UnsafeLinkError`. `url` is a clean copy built from the checked host, path and query: use it, not the original. The caller checks every redirect the same way and connects only to `addresses` |
-| `downloader.py` | `fetch_audio(url)` | a clip link | `AudioClip(path, duration_s, source_url)`: a 16 kHz mono WAV in a temp folder |
-| `transcriber.py` | `transcribe(clip)` | `AudioClip` | `Transcript(text, segments, language)`; each segment is `(start_s, end_s, text)` |
+| `downloader.py` | `fetch_audio(url)` | a clip link | `AudioClip(path, duration_s, source_url)`: a 16 kHz mono WAV in a temp folder (`source_url` is `None` for local audio and hidden from `repr`) |
+| `transcriber.py` | `transcribe(clip)` | `AudioClip` | `Transcript(text, segments, language)`; `segments` is a tuple of `(start_s, end_s, text)` |
 | `indexer.py` | `build_index(subtitle_dir, titles_csv)` | a folder of `.srt` files and `data/titles.csv` | nothing; writes `data/index.sqlite`, replacing the old one |
 | `search.py` | `search(transcript)` | `Transcript` | every `Candidate` left from the shortlist after merging, best first. Never cut to a top 3 |
 | `fingerprint.py` | `match(clip)` | `AudioClip` | every `Candidate` it finds, best first (Phase 4) |
@@ -72,7 +72,7 @@ Shared data types live in `src/video_shazam/types.py` as frozen dataclasses. Cha
 | `cli.py` | `main()` | command-line args | prints the result |
 
 - `Candidate` is `(title_id, title, season, episode, timestamp_s, score, engine)`. `score` is 0 to 1, higher is better. `engine` is `"dialogue"` or `"fingerprint"`. `title_id` is the IMDb id; for a show it's the episode's own id, and `title` is the show's name. `season` and `episode` are `None` for movies.
-- `Result` is `(status, top, reason)`. `status` is `"found"`, `"not_sure"` or `"not_found"`. `top` is a list of up to 3 `Candidate`: the best hit from each movie or episode, best first. `reason` says why in plain words when the status is `"not_found"`.
+- `Result` is `(status, top, reason)`. `status` is `"found"`, `"not_sure"` or `"not_found"`. `top` is a tuple of up to 3 `Candidate`: the best hit from each movie or episode, best first. `reason` says why in plain words when the status is `"not_found"`, and is `""` otherwise.
 - The hosted modules (`signing.py`, `server.py`, `transcriber_remote.py`, `audio_pack.py`) get their rows in the pull requests that build them. The job API between the Worker and the server is in `docs/system-design.md`.
 
 ### The three answers
