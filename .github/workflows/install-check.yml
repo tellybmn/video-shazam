@@ -32,13 +32,21 @@ jobs:
             printf '{"cwd":"%s","tool_name":"%s","tool_input":{"command":"%s"}}' "$(pwd -W)" "$2" "$1" |
               sh .claude/hooks/install-check/install-check.sh
           }
-          stopped() { ask "$1" "${2:-Bash}" | tee /dev/stderr | grep -q '"deny"'; }
-          quiet() { [ -z "$(ask "$1" "${2:-Bash}" | tee /dev/stderr)" ]; }
-          stopped "pip install nope-nope-nope-1"
-          stopped "uv add requests==2.19.0"
-          stopped "npm install minimist@0.0.8"
-          stopped "npm i flatmap-stream"
-          stopped "pip install nope-nope-nope-1" PowerShell
+          stopped() {
+            said=$(ask "$1" "${2:-Bash}")
+            echo "$1 -> $said"
+            case $said in *"$3"*) ;; *) echo "Expected to read: $3"; exit 1 ;; esac
+          }
+          quiet() {
+            said=$(ask "$1" "${2:-Bash}")
+            echo "$1 -> ${said:-allowed}"
+            [ -z "$said" ]
+          }
+          stopped "pip install nope-nope-nope-1" Bash "on the package registry"
+          stopped "uv add requests==2.19.0" Bash "CVE-2023-32681"
+          stopped "npm install minimist@0.0.8" Bash "Prototype Pollution"
+          stopped "npm i flatmap-stream" Bash "npm removed it"
+          stopped "pip install nope-nope-nope-1" PowerShell "on the package registry"
           quiet "uv add idna"
           quiet "pip install idna" PowerShell
           quiet "npm install left-pad"

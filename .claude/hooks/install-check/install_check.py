@@ -1375,9 +1375,10 @@ def npm_command() -> list[str]:
     npm, node = find_tool("npm"), find_tool("node")
     if npm and node and os.name == "nt":
         # npm.cmd would go through cmd.exe, so start the script behind it.
-        script = Path(npm).parent / "node_modules" / "npm" / "bin" / "npm-cli.js"
-        if script.is_file():
-            return [node, str(script)]
+        for program_file in (npm, node):
+            script = Path(program_file).parent / "node_modules" / "npm" / "bin" / "npm-cli.js"
+            if script.is_file():
+                return [node, str(script)]
     if not npm or os.name == "nt":
         raise Blocked("npm isn't here, so its packages can't be worked out.")
     return [npm]
