@@ -34,10 +34,14 @@ class Settings:
     opensubtitles_password: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
-        if not self.whisper_model.strip():
+        model = self.whisper_model.strip()
+        device = self.whisper_device.strip()
+        if not model:
             raise SettingsError("WHISPER_MODEL must not be empty.")
-        if self.whisper_device not in VALID_WHISPER_DEVICES:
+        if device not in VALID_WHISPER_DEVICES:
             raise SettingsError("WHISPER_DEVICE must be one of: auto, cpu, cuda.")
+        object.__setattr__(self, "whisper_model", model)
+        object.__setattr__(self, "whisper_device", device)
 
     def require_opensubtitles(self) -> None:
         """Raise SettingsError if any OpenSubtitles setting is missing or a placeholder."""
@@ -80,12 +84,14 @@ def _parse_env_line(line: str, line_number: int) -> tuple[str, str] | None:
 
 def _parse_env_file(env_file: Path) -> dict[str, str]:
     try:
-        content = env_file.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+        content = env_file.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        raise SettingsError("Settings file must be saved as UTF-8.") from None
+    except OSError:
         raise SettingsError("Could not read settings file.") from None
 
     values: dict[str, str] = {}
-    for line_number, line in enumerate(content.splitlines(), start=1):
+    for line_number, line in enumerate(content.split("\n"), start=1):
         parsed = _parse_env_line(line, line_number)
         if parsed is not None:
             key, value = parsed

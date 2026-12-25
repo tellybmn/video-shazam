@@ -266,3 +266,65 @@ def test_require_opensubtitles_error_never_contains_present_secrets() -> None:
     assert "OPENSUBTITLES_PASSWORD" in message
     assert secret_key not in message
     assert "your-username" not in message
+
+
+def test_reads_utf8_with_bom(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "# comment on line 1\nWHISPER_MODEL=small\nWHISPER_DEVICE=cpu\n",
+        encoding="utf-8-sig",
+    )
+
+    settings = load_settings(env_file=env_file, environ={})
+
+    assert settings.whisper_model == "small"
+    assert settings.whisper_device == "cpu"
+
+
+def test_utf16_file_raises_utf8_guidance_without_content(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    secret_value = "secret-utf16-value"  # noqa: S105
+    env_file.write_text(f"OPENSUBTITLES_API_KEY={secret_value}\n", encoding="utf-16")
+
+    with pytest.raises(SettingsError) as exc_info:
+        load_settings(env_file=env_file, environ={})
+
+    message = str(exc_info.value)
+    assert "UTF-8" in message
+    assert secret_value not in message
+
+
+def test_unreadable_path_raises_read_error(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError) as exc_info:
+        load_settings(env_file=tmp_path, environ={})
+
+    message = str(exc_info.value)
+    assert "Could not read" in message
+    assert "UTF-8" not in message
+
+
+def test_crlf_and_unicode_line_separators_inside_value(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    content = (
+        "# header\r\n"
+        "WHISPER_MODEL=small\r\n"
+        "WHISPER_DEVICE=cpu\r\n"
+        "OPENSUBTITLES_PASSWORD=ab\u0085cd\u2028ef\r\n"
+    )
+    env_file.write_bytes(content.encode("utf-8"))
+
+    settings = load_settings(env_file=env_file, environ={})
+
+    assert settings.whisper_model == "small"
+    assert settings.whisper_device == "cpu"
+    assert settings.opensubtitles_password == "ab\u0085cd\u2028ef"  # noqa: S105
+
+
+def test_strips_whisper_model_and_device_from_environ(tmp_path: Path) -> None:
+    settings = load_settings(
+        env_file=tmp_path / "missing.env",
+        environ={"WHISPER_MODEL": " small ", "WHISPER_DEVICE": " cpu "},
+    )
+
+    assert settings.whisper_model == "small"
+    assert settings.whisper_device == "cpu"
