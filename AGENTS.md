@@ -63,16 +63,16 @@ Shared data types live in `src/video_shazam/types.py` as frozen dataclasses. Cha
 | `downloader.py` | `fetch_audio(url)` | a clip link | `AudioClip(path, duration_s, source_url)`: a 16 kHz mono WAV in a temp folder |
 | `transcriber.py` | `transcribe(clip)` | `AudioClip` | `Transcript(text, segments, language)`; each segment is `(start_s, end_s, text)` |
 | `indexer.py` | `build_index(subtitle_dir, titles_csv)` | a folder of `.srt` files and `data/titles.csv` | nothing; writes `data/index.sqlite`, replacing the old one |
-| `search.py` | `search(transcript, k=3)` | `Transcript` | a list of up to `k` `Candidate` |
-| `fingerprint.py` | `match(clip, k=3)` | `AudioClip` | a list of up to `k` `Candidate` (Phase 4) |
+| `search.py` | `search(transcript)` | `Transcript` | every `Candidate` left from the shortlist after merging, best first. Never cut to a top 3 |
+| `fingerprint.py` | `match(clip)` | `AudioClip` | every `Candidate` it finds, best first (Phase 4) |
 | `combiner.py` | `check_transcript(transcript)` | `Transcript` | a `not_found` `Result` when there's too little talking or it isn't English, else `None`. Runs before search |
-| `combiner.py` | `combine(*candidate_lists)` | lists of `Candidate` | `Result(status, top, reason)` |
+| `combiner.py` | `combine(*candidate_lists)` | full lists of `Candidate`, not cut short | `Result(status, top, reason)`. The only place that picks the 3 to show |
 | `pipeline.py` | `identify(url)` | a clip link | `Result`, plus the seconds each stage took |
 | `pipeline.py` | `identify_audio(clip)` | `AudioClip` | the same, for audio that didn't come from a link |
 | `cli.py` | `main()` | command-line args | prints the result |
 
 - `Candidate` is `(title_id, title, season, episode, timestamp_s, score, engine)`. `score` is 0 to 1, higher is better. `engine` is `"dialogue"` or `"fingerprint"`. `title_id` is the IMDb id; for a show it's the episode's own id, and `title` is the show's name. `season` and `episode` are `None` for movies.
-- `Result` is `(status, top, reason)`. `status` is `"found"`, `"not_sure"` or `"not_found"`. `top` is a list of up to 3 `Candidate`. `reason` says why in plain words when the status is `"not_found"`.
+- `Result` is `(status, top, reason)`. `status` is `"found"`, `"not_sure"` or `"not_found"`. `top` is a list of up to 3 `Candidate`: the best hit from each movie or episode, best first. `reason` says why in plain words when the status is `"not_found"`.
 - The hosted modules (`signing.py`, `server.py`, `transcriber_remote.py`, `audio_pack.py`) get their rows in the pull requests that build them. The job API between the Worker and the server is in `docs/system-design.md`.
 
 ### The three answers
@@ -86,7 +86,9 @@ A confident wrong answer is the worst result, so the app says when it isn't sure
 | `not_found` | Top score under 0.5, or no search was run | "Not found", with a reason |
 
 - Under about 8 words: "not enough talking", and no search. Not English: "English only for now", and no search.
-- When the top two are different episodes of the same show, name both.
+- **"Other title"** means a different movie or a different show. More hits from the same movie or show are not another title, however many there are. Two movies differ when their `title_id` differs; a show is told by its `title`, because each episode has its own `title_id`.
+- The lead is measured against the best other title in the full list from `search()`, not in the 3 that get shown. If the list holds no other title, the lead rule is met. Neither line settles the case below.
+- **Still the owner's to decide:** when the top two are different episodes of the same show and close in score, name both. Whether that's `found` or `not_sure` is still open (see "Open questions" in `docs/build-plan.md`). The full list holds what either answer needs.
 - Round the time to the minute when showing it. Subtitle timing differs between versions, so an exact second is often wrong. Keep `timestamp_s` exact in the data.
 - A failed download or transcription is an error, not a `not_found`.
 
@@ -115,6 +117,7 @@ Nothing is built yet; P3.7 starts it. It's the only part of the repo that isn't 
 - Rust with `workers-rs`, compiled to WebAssembly, on Cloudflare's free plan. No TypeScript. Keep it as plain as the Python: small functions, few generics, no macros of our own.
 - `Cargo.lock` is committed, and every crate and the `wrangler` version are pinned. A new crate needs the owner's yes, like any dependency.
 - It verifies Discord's signature before doing anything else, answers Discord inside 3 seconds with a deferred reply, and holds the allowlist and the limits. All Discord code sits in one file.
+- Daily counters and open jobs live in one SQLite Durable Object, never in Workers KV: KV can show an old value for a minute or more, which would let limits slip. `docs/system-design.md` has the rules for jobs.
 - Its secrets are set with `wrangler`'s own prompt. Local secret files (`.dev.vars`) and build folders are in `.gitignore` before the first one exists.
 - Never commit an account id, a Discord user id or a server address. The repo is public.
 - Only the owner deploys, by hand, from the laptop. No deploy runs from GitHub.
@@ -168,7 +171,7 @@ These are hard rules. If a task seems to need breaking one, stop and ask the own
 - **YouTube and TikTok:** their terms restrict downloading and automated access. Only download a single clip that the owner gives you, one at a time, for testing. No bulk downloading, crawling, or transcript scraping. Don't store downloaded clips after the test.
 - **If a site blocks downloads:** never use account cookies, a signed-in session or a paid proxy to get past it. The fallbacks are in ADR 0003.
 - **Clip limits:** 60 seconds and 25 MB at most, as the owner decided on Dec 24, 2026.
-- **API keys** live in `.env` on the laptop, and the Worker's in Cloudflare's secrets. The server holds only the shared signing secret. None in GitHub. Never print, log or commit them. If you find a key in the code or history, stop and tell the owner.
+- **API keys** live in `.env` on the laptop, and the Worker's in Cloudflare's secrets. The laptop's Cloudflare token for the benchmark (P2.9) can use Workers AI and nothing else. The server holds only the shared signing secret. None in GitHub. Never print, log or commit them. If you find a key in the code or history, stop and tell the owner.
 - Don't add telemetry, analytics or any network call that isn't part of the task.
 
 ## Benchmark rules
@@ -177,7 +180,7 @@ These are hard rules. If a task seems to need breaking one, stop and ask the own
 - Decoys have `in_index` = `false`; the right answer for them is "not found".
 - The set: 30 movie clips, 10 from Suits, 10 from Shameless, and 10 decoys, 3 of them from season 2 of those shows. A starter set of 20 comes first.
 - The benchmark reports, for each split: top-1 and top-3 accuracy, accuracy per edit tag, how decoys were answered, confident wrong answers, median and slowest time per stage (download, transcribe, search, total), and the free allowance used per clip.
-- **Pass rule**, on the `report` half, for clips with dialogue: at least 70% have the right title and episode on top; no decoy is "found" and at most 2 are "not sure"; at most 1 confident wrong answer. It runs once with faster-whisper (Checkpoint 2) and once with Workers AI (before Checkpoint 3), because one speech engine's score doesn't prove the other's.
+- **Pass rule**, on the `report` half, for clips with dialogue: at least 70% have the right title and episode on top; no decoy is "found" and at most 2 are "not sure"; at most 1 confident wrong answer. It runs once with faster-whisper (Checkpoint 2) and once with Workers AI (before Checkpoint 3), because one speech engine's score doesn't prove the other's. The second run calls Workers AI directly from the laptop, never through the Worker (P2.9).
 - Transcripts are cached in `data/`, one set per speech engine, so a rerun doesn't download again. Never the clip, and never committed.
 - Results go in `benchmark/results/` as a dated Markdown file, with numbers and titles only, never clip links. Never edit an old result; add a new one.
 - Never tune a threshold on the same clips you report. Tune on `tune`, report on `report`, and fill in `split` before the first tuning run.

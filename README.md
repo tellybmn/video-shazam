@@ -1,8 +1,8 @@
 # Video Shazam
 
-Identify the movie, TV show or YouTube video a short social clip (TikTok, Reels, YouTube Shorts) came from, with a timestamp.
+Identify the movie or TV episode a short social clip (TikTok, Reels, YouTube Shorts) came from, and about how many minutes in. YouTube videos as sources come later.
 
-**Status:** Phase 0 setup. No working code yet; tooling, CI and design docs are in place.
+**Status:** Phase 1, the laptop script. The link checker is built; there's no working pipeline yet.
 
 ## Get started
 
@@ -19,7 +19,7 @@ uv run pytest                  # run the tests
 - [AGENTS.md](AGENTS.md): the rules every coding agent follows (Claude Code reads it through [CLAUDE.md](CLAUDE.md))
 - [docs/threat-model.md](docs/threat-model.md): what could go wrong and the fixes, worst first
 - [docs/dev-process.md](docs/dev-process.md): how dev teams build software, and how this repo follows it
-- [docs/system-design.md](docs/system-design.md): components, storage, the search index, and the 2.5-second and cost targets
+- [docs/system-design.md](docs/system-design.md): components, storage, the search index, the hosted version, and the speed target and free limits
 - [docs/testing-strategy.md](docs/testing-strategy.md): what gets tested where, and what each module needs
 - [docs/logging.md](docs/logging.md): how to log, and what never to log
 - [docs/adr/](docs/adr/): records of the big design decisions and why
@@ -27,17 +27,18 @@ uv run pytest                  # run the tests
 
 ## How it works
 
-- **Dialogue first:** transcribe the clip's speech with Whisper, then fuzzy-search the text against an index of subtitles. Speed-ups and pitch shifts barely change the words, so this survives the edits social clips go through.
+- **Dialogue first:** transcribe the clip's speech with Whisper, then search the text in a SQLite index of subtitles and fuzzy-match the best lines. Speed-ups and pitch shifts barely change the words, so this survives the edits social clips go through.
+- **Three answers:** found, not sure (up to 3 guesses) or not found. A confident wrong answer is the worst result, so it says when it isn't sure.
 - **Audio fingerprint later:** match the clip's audio peaks against reference audio (Panako or Apple's ShazamKit) for clips with no dialogue.
 - **One engine, three ways in:** share a link first, then iPhone screen recording, then the microphone.
 
 ## Phases
 
-1. Script on the laptop: link in, title and timestamp out, against 50 subtitle files.
-2. Benchmark: 50 labeled real clips plus 10 decoys; measure accuracy, time and cost per clip.
-3. Discord command for sharing links from a phone.
+1. Script on the laptop: a link goes in, and the title, season and episode come out, with about how many minutes in. The library is 48 movies and 2 TV seasons, about 72 subtitle files.
+2. Benchmark: 50 labeled real clips plus 10 decoys; measure accuracy, time, and how much of the free allowances a clip uses.
+3. Hosted for friends: a Discord command, `/find`, answered by a Cloudflare Worker with an Azure server behind it.
 4. Fingerprint engine for clips with no dialogue.
-5. iPhone app: share sheet, screen recording, microphone.
+5. iPhone app that also listens: share sheet, screen recording, microphone.
 6. Settle data licenses and platform terms before any public bot or app.
 
 ## Folder layout

@@ -25,7 +25,7 @@ They call each other like this:
 | `/internal/transcribe` | Server to Worker | Sends small audio, gets a transcript back |
 | `/internal/reply` | Server to Worker | Reports the answer, or the failure |
 
-Every call, both ways, is signed with one shared HMAC secret plus a timestamp. A job may take 90 seconds, and the server always reports success or failure.
+Every call, both ways, is signed with one shared HMAC secret plus a timestamp. A job may take 90 seconds, and the server always reports success or failure. If it can't, the Worker closes the job after 120 seconds and tells the friend.
 
 ## Options considered
 
@@ -69,6 +69,7 @@ The split costs more moving parts. It buys the thing the threat model cares abou
 - Whether TikTok, Instagram and YouTube allow downloads from Azure (P3.6).
 - How long the server takes to wake, the smallest size allowed, the request timeout, and prices past the free grant.
 - That the monthly free grant applies to student subscriptions. That's inferred from the student page listing the service.
+- Whether the server wakes within the 30 seconds that Cloudflare gives the Worker after it has replied to Discord (P3.6). If not, the Durable Object sends the job (P3.9).
 - That the server stays awake after it has returned 202, until the job is done (P3.8, P3.11).
 - Region and quota limits on Azure for Students.
 - Whether the Worker handles the audio within the free plan's 10 ms of CPU time (P3.7).

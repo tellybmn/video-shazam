@@ -39,6 +39,8 @@ The Python pipeline stays Python. Rust is only for the code in `worker/`.
 
 Telegram and TypeScript would both have been quicker. Speed isn't the goal here, and the owner chose what they want to learn and use. To keep the cost of being wrong small, a "hello" Worker (P3.7) comes before the real one, and all the Discord code sits in one file, so another chat app could replace it.
 
+The daily counters and open jobs live in one SQLite Durable Object, not in Workers KV. KV can show an old value for 60 seconds or more, so limits could slip. Checked in Cloudflare's docs on Dec 24, 2026: SQLite Durable Objects are on the free plan, with 100,000 requests, 5 million rows read and 100,000 rows written a day, and `workers-rs` supports them. Going over makes calls fail until 00:00 UTC, with no bill.
+
 ## Consequences
 
 - **Easier:** Discord gives a stable user id for the allowlist and a way to edit a reply later.
@@ -49,7 +51,6 @@ Telegram and TypeScript would both have been quicker. Speed isn't the goal here,
 
 - The size limit for a Rust build on the free plan. Two Cloudflare pages disagreed: 64 MiB and 3 MB. P3.7 measures the build.
 - Whether signature checks and audio handling fit in 10 ms of CPU time. P3.7 measures it.
-- Whether Workers KV allows enough free writes for the daily counters. If not, a SQLite Durable Object does that job.
 - Discord's signature details and its free upload limit (20 MB on one page, 10 MB on older ones). P3.9 checks both against Discord's developer docs.
 
 ## Action items
