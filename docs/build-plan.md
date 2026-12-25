@@ -60,7 +60,7 @@ Goal: every agent can open the repo, read the rules and run the (empty) tests.
 Goal: `python -m video_shazam.cli "<link>"` prints the right title, season and episode, and about how many minutes in, for a hand-picked clip.
 
 - [ ] P1.1 Write `types.py`: `AudioClip`, `Transcript`, `Candidate` (with `season` and `episode`, empty for movies), `Result` as `(status, top, reason)` with status `found`, `not_sure` or `not_found`, plus `DownloadError` and `TranscriptionError`. Frozen dataclasses; a score outside 0 to 1 or an unknown status is refused. Needs P1.19 (Antigravity)
-- [ ] P1.2 Write `config.py` that reads settings from `.env`, with a clear error for a missing one. Defaults match `.env.example`. Needs P1.19 (Antigravity)
+- [x] P1.2 Write `config.py` that reads settings from `.env`, with a clear error for a missing one. Defaults match `.env.example`. Needs P1.19 (Antigravity) (#16)
 - [ ] P1.3 **Owner:** make a free OpenSubtitles account and API key; put them in `.env` on the laptop
 - [ ] P1.4 **Owner:** fill `data/titles.csv` with the 72 rows: 48 movies, Suits season 1 and Shameless (US) season 1. Columns: `file_id, kind, title, year, imdb_id, series_imdb_id, season, episode, episode_title`. Each episode has its own IMDb id. This file is committed; subtitles are not
 - [ ] P1.18 **Owner:** read OpenSubtitles' developer terms in a browser and record here what they say about storing files, indexing them, naming the source, and keeping an index on a server. The page refused automated reading, so none of that is known yet. If a server copy isn't allowed, the hosted part of Phase 3 stops for a new plan
