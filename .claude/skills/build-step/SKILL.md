@@ -22,7 +22,7 @@ This file is the same in every repo. Anything that differs per repo is in `AGENT
 
 **One step, one session.** If this thread has already finished a step and gets asked for another, don't build it here. Start a new thread with `t3_thread_launch`: `workspaceStrategy` `worktree` from `origin/main` with `startFromOrigin` true, the model and permission mode left out so it takes this thread's, and the message `$build-step` plus the new step. Give the owner its link and stop. Fixes to this step's own pull request stay here.
 
-**Session size:** that's the backup, for a step that runs long. When this thread gets past a set number of tokens, the work moves to a new thread, as **Hand off to a new session** says. A small check, `context-check.sh` next to this file, holds the number and reads the size. Every message you get in this thread should come with a line that starts "Context check". If yours didn't once you're in the worktree, the check isn't running: tell the owner in one line, and hand off after step 4 if the step isn't finished by then.
+**Session size:** that's the backup, for a step that runs long. When this thread gets past a set number of tokens, the work moves to a new thread, as **Hand off to a new session** says. A small check, `context-check.sh` next to this file, holds the number and reads the size. Every message you get in this thread should come with a line that starts "Context check". If yours didn't once you're in the worktree, the check isn't running: tell the owner in one line, and hand off after step 4 if the step isn't finished by then. If the check says that the session was already nearly full on its first request, a new thread would start just as full, so it tells you to stop instead of handing off: do that, and tell the owner the numbers and which app tools were loaded from the start. `.claude/settings.json` is meant to keep those out.
 
 ## 1. Get ready
 
@@ -107,7 +107,7 @@ Three lines at most: the pull request link, whether the checks passed, and what 
 
 ## Hand off to a new session
 
-Do this when a context check says the session is past the limit. The check keeps repeating until you do.
+Do this when a context check says the session is past the limit and tells you to follow this section. The check keeps repeating until you do. If it says not to hand off, stop and tell the owner instead.
 
 1. **Reach a safe point.** Let a builder that's running finish, and don't start another. Finish the edit or command you're on, and stop anything you left running in the background. If only the pull request or the report is left, finish here instead.
 2. **Write the handoff.** The new session knows nothing else, so check each line against the files, not your memory:
