@@ -65,12 +65,13 @@ jobs:
         with:
           enable-cache: true
 
-      # The same hooks as `git commit` runs locally. The gitleaks hook only
-      # looks at staged changes, so it's skipped here and the full scan below
-      # covers it.
+      # The same hooks as `git commit` runs locally, minus what runs elsewhere:
+      # - gitleaks only looks at staged changes; the full scan below covers it.
+      # - The two ruff hooks repeat the lint and format steps in the job above.
+      #   Skipping them saves downloading and setting up ruff a second time.
       - name: Pre-commit hooks
         env:
-          SKIP: gitleaks
+          SKIP: gitleaks,ruff-check,ruff-format
         run: uv run --locked --extra dev pre-commit run --all-files --show-diff-on-failure
 
       # Downloads one pinned gitleaks release and checks its SHA-256 before
