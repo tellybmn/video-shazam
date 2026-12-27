@@ -8,49 +8,93 @@
 # "Auto-compact after" is set), or the session gets summarized before it can hand off.
 limit=${BUILD_STEP_HANDOFF_TOKENS:-200000}
 
-input=$(cat)
-field() { printf '%s' "$input" | tr -d '\n' | sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p"; }
+# This runs after every round of tool calls, and starting a program is slow on Windows. So each awk
+# below does in one go what would otherwise take a chain of small programs.
+export LC_ALL=C
 
-# Subagents have their own, smaller context.
-case $input in *'"agent_id":'*) exit 0 ;; esac
+# From the hook's input: the event, whether the message names the skill, and the transcript's path.
+hook=$(awk '
+  { input = input $0 }
 
-event=$(field hook_event_name)
-file=$(field transcript_path | sed 's/\\\\/\//g')
+  function field(name,    text, value) {
+    text = input
+    while (match(text, "\"" name "\": *\"[^\"]*\"")) {
+      value = substr(text, RSTART, RLENGTH)
+      text = substr(text, RSTART + RLENGTH)
+    }
+    sub(/^"[^"]*": *"/, "", value)
+    sub(/"$/, "", value)
+    return value
+  }
+
+  END {
+    # Subagents have their own, smaller context.
+    if (index(input, "\"agent_id\":")) exit
+    path = field("transcript_path")
+    gsub(/\\\\/, "/", path)
+    asked = index(field("prompt"), "build-step") ? "yes" : "no"
+    print field("hook_event_name") "|" asked "|" path
+  }')
+[ -n "$hook" ] || exit 0
+event=${hook%%|*}
+hook=${hook#*|}
+asked=${hook%%|*}
+file=${hook#*|}
 [ -f "$file" ] || file=/dev/null
 
 # Only sessions that use the build-step skill.
-case $event:$(field prompt) in
-  UserPromptSubmit:*build-step*) ;;
+case $event:$asked in
+  UserPromptSubmit:yes) ;;
   *) grep -q 'skills[/\\]*build-step' "$file" || exit 0 ;;
 esac
 
-# The size of each request, one line each. After a compaction, only the requests since then.
-requests() {
-  grep -e '"type":"assistant"' -e '"subtype":"compact_boundary"' |
-    grep -e '"usage":{' -e '"subtype":"compact_boundary"' |
-    grep -v -e '"isSidechain":true' -e '"model":"<synthetic>"'
-}
-# One reply can take several model calls, for example with the advisor on. "usage" then adds them all
-# up and counts the same context more than once, so read only the last call in "iterations".
+# The size of one request in a transcript: the "newest", or the "first".
+# After a compaction the newest is 0, until the next request.
 size() {
-  usage=$(printf '%s' "$1" | sed 's/.*"usage":{//')
-  case $usage in *'"iterations":['*)
-    calls=$(printf '%s' "$usage" | sed 's/.*"iterations":\[//; s/"cache_creation":{[^}]*}/"x":0/g; s/\].*//')
-    call=$(printf '%s' "$calls" | grep -o '{[^{}]*}' | grep '"type":"message"' | tail -n 1)
-    [ -n "$call" ] && usage=$call ;;
-  esac
-  sum=0
-  for part in input_tokens cache_creation_input_tokens cache_read_input_tokens output_tokens; do
-    n=$(printf '%s' "$usage" | grep -o "\"$part\":[0-9]*" | head -n 1 | grep -o '[0-9]*$')
-    sum=$((sum + ${n:-0}))
-  done
-  echo "$sum"
+  awk -v which="$1" '
+    index($0, "\"subtype\":\"compact_boundary\"") ||
+    (index($0, "\"type\":\"assistant\"") && index($0, "\"usage\":{")) {
+      if (index($0, "\"isSidechain\":true") || index($0, "\"model\":\"<synthetic>\"")) next
+      request = $0
+      if (which == "first") exit
+    }
+
+    function after_last(text, mark,    at) {
+      while (at = index(text, mark)) text = substr(text, at + length(mark))
+      return text
+    }
+
+    # One reply can take several model calls, for example with the advisor on. "usage" then adds them
+    # all up and counts the same context more than once, so read only the last call in "iterations".
+    function last_call(usage,    calls, call, found) {
+      calls = after_last(usage, "\"iterations\":[")
+      gsub(/"cache_creation":[{][^}]*[}]/, "\"x\":0", calls)
+      sub(/\].*/, "", calls)
+      while (match(calls, /[{][^{}]*[}]/)) {
+        call = substr(calls, RSTART, RLENGTH)
+        calls = substr(calls, RSTART + RLENGTH)
+        if (index(call, "\"type\":\"message\"")) found = call
+      }
+      return found ? found : usage
+    }
+
+    function count(usage, name) {
+      if (!match(usage, "\"" name "\":[0-9]*")) return 0
+      return substr(usage, RSTART + length(name) + 3, RLENGTH - length(name) - 3) + 0
+    }
+
+    END {
+      usage = after_last(request, "\"usage\":{")
+      if (index(usage, "\"iterations\":[")) usage = last_call(usage)
+      printf "%.0f\n", count(usage, "input_tokens") + count(usage, "cache_creation_input_tokens") \
+        + count(usage, "cache_read_input_tokens") + count(usage, "output_tokens")
+    }'
 }
-used=$(size "$(tail -c 4000000 "$file" | requests | tail -n 1)")
+used=$(tail -c 4000000 "$file" | size newest)
 
 if [ "$used" -ge "$limit" ]; then
   # A session that was already this full on its first request would only hand the problem on.
-  first=$(size "$(requests <"$file" | head -n 1)")
+  first=$(size first <"$file")
   if [ "$first" -ge $((limit * 3 / 4)) ]; then
     printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$event" "Context check: this session holds $used tokens, past the handoff limit of $limit, and it already held $first on its first request. A new session would start just as full, so don't hand off and don't start one. Get to a safe point, stop, and tell the owner both numbers and which app tools were loaded from the start."
     exit 0
