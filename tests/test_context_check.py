@@ -38,8 +38,10 @@ class ContextCheck(unittest.TestCase):
             transcript = Path(folder, "t.jsonl")
             start = {"type": "user", "message": ".claude/skills/build-step/SKILL.md"}
             rows = [start if more.get("prompt") is None else {}, *lines]
-            text = "".join(json.dumps(row, separators=(",", ":")) + "\n" for row in rows)
-            transcript.write_text(text, encoding="utf-8")
+            text = "".join(
+                json.dumps(row, separators=(",", ":"), ensure_ascii=False) + "\n" for row in rows
+            )
+            transcript.write_text(text, encoding="utf-8", errors="surrogateescape")
             hook = {"hook_event_name": event, "transcript_path": transcript.as_posix(), **more}
             done = subprocess.run(  # noqa: S603
                 ["sh", str(SCRIPT)],  # noqa: S607
@@ -86,6 +88,11 @@ class ContextCheck(unittest.TestCase):
 
     def test_starts_over_after_a_compaction(self) -> None:
         self.assertEqual(self.check(reply(40000), reply(250000), COMPACTED), "")
+
+    def test_reads_past_a_broken_character(self) -> None:
+        # "\udcff" is written as one stray byte, like a character cut in half.
+        said = self.check(reply(40000), reply(201000, text="\udcff"))
+        self.assertIn("holds 201000 tokens", said)
 
     def test_leaves_other_sessions_and_helpers_alone(self) -> None:
         self.assertEqual(self.check(reply(250000), prompt="fix a typo"), "")
