@@ -109,6 +109,8 @@ A confident wrong answer is the worst result, so the app says when it isn't sure
 - Python is pinned to 3.11 in `.python-version`, to match the laptop.
 - Expected libraries: `yt-dlp` and `ffmpeg` (download), `faster-whisper` (speech to text), `rapidfuzz` (search re-rank), a small web framework (the server, P3.8), `pytest` (tests), `ruff` (lint and format). SQLite comes with Python.
 - Two steps that both add a dependency don't run at the same time, so `uv.lock` doesn't conflict.
+- **Every install is looked up first.** A check stops a package that's malware, made up, brand new or known to be unsafe (`.claude/hooks/install-check/README.md`). If it stops you, don't look for a way around it: pick another version, or tell the owner why you need it.
+- **Antigravity doesn't add packages.** It names the one it needs and why, and Claude Code adds it, because the check hasn't been seen working in Antigravity yet.
 - GPU: the owner's laptop has an NVIDIA RTX 4050. GPU code must also run on CPU, just slower, so tests and cloud agents still work.
 
 ### The Worker (`worker/`)
