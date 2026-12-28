@@ -221,7 +221,7 @@ def test_a_test_that_is_only_announced(repo: Repo) -> None:
 
 
 def test_a_test_that_only_works_once(repo: Repo, tmp_path_factory: pytest.TempPathFactory) -> None:
-    once = f"import os; os.mkdir({str(tmp_path_factory.mktemp('once') / 'x')!r})"
+    once = f"import os; os.mkdir({(tmp_path_factory.mktemp('once') / 'x').as_posix()!r})"
     done = repo.prove("python", "-c", once)
     assert (done.returncode, "with it too" in done.stdout) == (2, True), done.stdout
 
