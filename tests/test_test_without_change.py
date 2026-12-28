@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -236,6 +237,71 @@ def test_code_that_moved_out_of_a_test_folder(repo: Repo) -> None:
     repo.write("tests/check.py", "import sys; sys.path.insert(0, '.'); import app\n")
     repo.git("add", "-A")
     assert repo.prove().returncode == 1
+
+
+def new_file(repo: Repo, check: str) -> None:
+    repo.write("adder.py", "def add(a, b):\n    return a + b\n")
+    repo.write("tests/check.py", "import sys; sys.path.insert(0, '.')\nimport adder\n" + check)
+    repo.git("add", "-A")
+
+
+def test_an_import_that_fails_is_not_proof(repo: Repo) -> None:
+    new_file(repo, "assert True\n")
+    done = repo.prove()
+    assert (done.returncode, "--stub" in done.stdout) == (2, True), done.stdout
+
+
+@pytest.mark.parametrize("command", [("-m", "pytest"), ("-m", "unittest")])
+def test_an_import_that_fails_in_a_test_runner(repo: Repo, command: tuple[str, str]) -> None:
+    body = "import unittest\nclass T(unittest.TestCase):\n    def test_it(self): pass\n"
+    new_file(repo, body)
+    done = repo.prove(sys.executable, *command, "tests/check.py")
+    assert (done.returncode, "--stub" in done.stdout) == (2, True), done.stdout
+
+
+def test_a_stand_in_for_a_new_file(repo: Repo, tmp_path_factory: pytest.TempPathFactory) -> None:
+    stand_in = tmp_path_factory.mktemp("elsewhere") / "adder.py"
+    stand_in.write_text("def add(a, b):\n    pass\n")
+    words = ["--stub", "adder.py", stand_in.as_posix(), "tests/check.py", "--", "python"]
+    new_file(repo, "assert adder.add(1, 2) == 3\n")
+    before = repo.state()
+    done = repo.run(*words, "tests/check.py")
+    assert done.returncode == 0, done.stdout
+    assert "With a stand-in for: adder.py" in done.stdout
+    assert repo.state() == before
+    new_file(repo, "adder.add(1, 2)\nassert True\n")
+    assert repo.run(*words, "tests/check.py").returncode == 1
+
+
+def test_a_stand_in_that_cannot_be_used(repo: Repo) -> None:
+    for words, why in (
+        (["nope.py", "app.py"], "isn't staged"),
+        (["app.py", "nope.py"], "can't be read"),
+        (["tests/readme.txt", "app.py"], "needs no stand-in"),
+    ):
+        done = repo.run("--stub", *words, "tests/check.py", "--", "python", "tests/check.py")
+        assert (done.returncode, why in done.stdout) == (2, True), done.stdout
+
+
+def test_a_deleted_file_with_the_name_of_a_test(repo: Repo) -> None:
+    repo.git("reset", "-q", "--hard")
+    repo.write("check.py", "two = 2\n")
+    repo.write("app.py", "from check import two\n\n\ndef double(n):\n    return n * two\n")
+    repo.commit("on main")
+    repo.git("rm", "-q", "check.py")
+    repo.write("app.py", "def double(n):\n    return n + n\n")
+    repo.write("tests/check.py", "import sys; sys.path.append('.'); import app\n")
+    repo.git("add", "-A")
+    done = repo.run("tests/check.py", "--", "python", "-c", "import app")
+    assert done.returncode == 1, done.stdout
+
+
+def test_the_runs_share_one_time_limit(repo: Repo) -> None:
+    if subprocess.run(["sh", "-c", "timeout --version"], capture_output=True).returncode:  # noqa: S607
+        pytest.skip("no timeout command")
+    nap = "import time; time.sleep(2.5)\n"
+    done = repo.prove("python", "-c", nap + CHECK, TEST_WITHOUT_CHANGE_SECONDS="4")
+    assert (done.returncode, "4 seconds in all" in done.stdout) == (2, True), done.stdout
 
 
 def test_from_a_folder_inside_the_repo(repo: Repo) -> None:
