@@ -1,0 +1,29 @@
+name: Test without change
+
+# The laptop runs Windows, so test this check there too.
+on:
+  pull_request:
+    paths:
+      - ".claude/skills/build-step/test-without-change.sh"
+      - "tests/test_test_without_change.py"
+      - ".github/workflows/test-without-change.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+
+      - run: uv run --locked --extra dev pytest tests/test_test_without_change.py

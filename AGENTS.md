@@ -228,7 +228,7 @@ The repo is public, so anyone can open an issue, a pull request or a comment. Th
 
 In T3 Code on the laptop, Terrell types `$build-step P1.5` (or `$build-step next`). Claude Code then follows `.claude/skills/build-step/SKILL.md`: it plans, Antigravity builds, Claude checks the result itself and opens a draft pull request.
 
-- **Steps assigned to Claude Code are written by Claude Code directly**, not through `$build-step`. The skill has Antigravity write every step, which is right only for the steps assigned to Antigravity. If someone types `$build-step` for a Claude Code step, say so and build it directly instead. The rest still holds: one worktree, the commit steps in section 5 of the skill, and a draft pull request.
+- **Steps assigned to Claude Code are written by Claude Code directly**, not through `$build-step`. The skill has Antigravity write every step, which is right only for the steps assigned to Antigravity. If someone types `$build-step` for a Claude Code step, say so and build it directly instead. The rest still holds: one worktree, the proof for new tests in section 4 of the skill, the commit steps in section 5, and a draft pull request.
 - **Permissions:** builds run in T3 Code on full access. That saves prompts and changes no limit: no merging, no pushing to `main`, no deploying, and nothing under "Off limits" below.
 - **One worktree, one branch, one pull request**, as above, but T3 Code makes and names the worktree and branch (`t3/...`). Claude and Antigravity take turns in that one worktree, never both at once.
 - **Antigravity doesn't commit, push or open the pull request** here. Claude does, after its own check.
