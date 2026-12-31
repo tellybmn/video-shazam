@@ -107,7 +107,7 @@ A confident wrong answer is the worst result, so the app says when it isn't sure
 - Dependencies go in `pyproject.toml`. Add a dependency only when a task needs it, pin it to the version you tested, and say why in the PR.
 - `uv.lock` pins every package, including the ones your dependencies pull in. Add a dependency with `uv add <package>==<version>` (or `uv add --optional dev ...` for a dev tool) so the lockfile updates in the same commit. CI fails if `uv.lock` doesn't match `pyproject.toml`.
 - Python is pinned to 3.11 in `.python-version`, to match the laptop.
-- Expected libraries: `yt-dlp` and `ffmpeg` (download), `faster-whisper` (speech to text), `rapidfuzz` (search re-rank), a small web framework (the server, P3.8), `pytest` (tests), `ruff` (lint and format). SQLite comes with Python.
+- Expected libraries: `yt-dlp` and `ffmpeg` (download), `faster-whisper` (speech to text), `rapidfuzz` (search re-rank), a small web framework (the server, P3.8), `pytest` (tests), `hypothesis` (random inputs for tests), `ruff` (lint and format). SQLite comes with Python.
 - Two steps that both add a dependency don't run at the same time, so `uv.lock` doesn't conflict.
 - GPU: the owner's laptop has an NVIDIA RTX 4050. GPU code must also run on CPU, just slower, so tests and cloud agents still work.
 
